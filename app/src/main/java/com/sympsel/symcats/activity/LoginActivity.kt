@@ -22,13 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -58,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.sympsel.symcats.MainActivity
+import com.sympsel.symcats.component.TextInputLine
 import com.sympsel.symcats.ui.style.GlobalBackgroundColor
 import com.sympsel.symcats.viewmodel.LoginUiState
 import com.sympsel.symcats.viewmodel.LoginViewModel
@@ -100,7 +98,15 @@ class LoginActivity : AppCompatActivity() {
                 onAccountChange = loginViewModel::onAccountChange,
                 onPasswordChange = loginViewModel::onPasswordChange,
                 onAgreementChange = loginViewModel::onAgreementChange,
-                onLoginClick = loginViewModel::login
+                onLoginClick = loginViewModel::login,
+                onRegisterClick = {
+                    startActivity(
+                        Intent(
+                            this@LoginActivity,
+                            RegisterActivity::class.java
+                        )
+                    )
+                }
             )
         }
 
@@ -113,7 +119,8 @@ fun WholePage(
     onAccountChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onAgreementChange: (Boolean) -> Unit,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
+    onRegisterClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -134,7 +141,8 @@ fun WholePage(
         ButtonGroup(
             isLoading = uiState.isLoading,
             errorMessage = uiState.errorMessage,
-            onLoginClick = onLoginClick
+            onLoginClick = onLoginClick,
+            onRegisterClick = onRegisterClick
         )
         RichAgreementCheckbox(
             isChecked = uiState.isAgreed,
@@ -152,6 +160,7 @@ fun AppIcon() {
     Column(
         modifier = Modifier
             .padding(20.dp)
+            .padding(top = 60.dp)
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -215,53 +224,24 @@ fun ContentArea() {
 }
 
 @Composable
-fun InputFrame(
-    label: String,
-    placeholder: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    enabled: Boolean,
-    keyboardType: KeyboardType,
-    imeAction: ImeAction,
-    visualTransformation: VisualTransformation = VisualTransformation.None
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 14.dp, start = 20.dp, end = 20.dp),
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
-        singleLine = true,
-        shape = RoundedCornerShape(8.dp),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = keyboardType,
-            imeAction = imeAction
-        ),
-        visualTransformation = visualTransformation
-    )
-}
-
-@Composable
-fun InputGroup(
+private fun InputGroup(
     account: String,
     onAccountChange: (String) -> Unit,
     password: String,
     onPasswordChange: (String) -> Unit,
+    // 等待服务器响应时阻止交互
     enabled: Boolean
 ) {
-    InputFrame(
+    TextInputLine(
         label = "账号",
-        placeholder = "请输入用户名/手机号",
+        placeholder = "用户名、手机号或邮箱",
         value = account,
         onValueChange = onAccountChange,
         enabled = enabled,
         keyboardType = KeyboardType.Text,
         imeAction = ImeAction.Next
     )
-    InputFrame(
+    TextInputLine(
         label = "密码",
         placeholder = "请输入登录密码",
         value = password,
@@ -277,7 +257,8 @@ fun InputGroup(
 fun ButtonGroup(
     isLoading: Boolean,
     errorMessage: String?,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
+    onRegisterClick: () -> Unit
 ) {
     val bkColor = Color(0xff1ea39e)
 
@@ -342,9 +323,11 @@ fun ButtonGroup(
             modifier = Modifier
                 .padding(10.dp)
                 .fillMaxWidth()
-                .background(Color.Transparent)
+                .clickable(
+                    enabled = !isLoading,
+                    onClick = onRegisterClick
+                )
                 .padding(horizontal = 16.dp, vertical = 3.dp),
-
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -413,7 +396,7 @@ fun RichAgreementCheckbox(
                 onValueChange = onCheckedChange,
                 role = Role.Checkbox
             )
-            .padding(start = 20.dp)
+            .padding(start = 30.dp)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

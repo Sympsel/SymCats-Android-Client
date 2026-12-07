@@ -4,12 +4,21 @@ import com.sympsel.symcats.enums.UserGender
 import com.sympsel.symcats.enums.UserRole
 import com.sympsel.symcats.enums.UserStatus
 
-data class UserRegisterRequest(
+data class RegisterRequest(
     val username: String,
     val password: String,
     val nickname: String,
     val phone: String? = null,
     val email: String? = null
+)
+
+data class RegisterResponse(
+    val id: String,
+    val username: String,
+    val nickname: String,
+    val role: UserRole,
+    val status: UserStatus,
+    val createdAt: String
 )
 
 data class LoginRequest(

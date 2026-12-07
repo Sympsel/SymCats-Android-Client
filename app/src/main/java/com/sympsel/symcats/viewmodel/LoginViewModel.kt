@@ -30,10 +30,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private val authRepository = AuthRepository()
     private val sessionManager = SessionManager(application)
 
+    // 可变态
     private val _uiState = MutableStateFlow(LoginUiState())
+    // 只读态，防止UI层直接修改
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onAccountChange(account: String) {
+        // 使用update保证原子性
         _uiState.update {
             it.copy(account = account, errorMessage = null)
         }
@@ -106,6 +109,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             is UnknownHostException, is ConnectException -> {
                 "无法连接服务器，请确认后端服务已启动"
             }
+
             is IOException -> "网络连接失败，请检查网络后重试"
             else -> "登录失败，请稍后重试"
         }
