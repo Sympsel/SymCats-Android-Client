@@ -1,0 +1,10 @@
+package com.sympsel.symcats.enums
+
+enum class ConsultStatus(
+    override val dbValue: String,
+    override val label: String
+) : DbEnum {
+    PENDING("PENDING", "待回复"),
+    ANSWERED("ANSWERED", "已回复"),
+    CLOSED("CLOSED", "已关闭")
+}
