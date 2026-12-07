@@ -1,6 +1,6 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.AnnouncementStatus
+import com.sympsel.symcats.model.enums.AnnouncementStatus
 
 data class Announcement(
     val id: String,

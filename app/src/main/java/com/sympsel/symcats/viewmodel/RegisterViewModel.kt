@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sympsel.symcats.data.repository.AuthException
 import com.sympsel.symcats.data.repository.AuthRepository
 import com.sympsel.symcats.model.RegisterResponse
-import com.sympsel.symcats.util.RegisterValidator
+import com.sympsel.symcats.validation.RegisterValidator
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException

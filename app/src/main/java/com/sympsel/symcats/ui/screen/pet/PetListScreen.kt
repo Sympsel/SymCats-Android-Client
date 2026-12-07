@@ -1,0 +1,204 @@
+package com.sympsel.symcats.ui.screen.pet
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.sympsel.symcats.ui.component.PetPortrait
+import com.sympsel.symcats.ui.component.StatusTone
+import com.sympsel.symcats.ui.component.SymChoiceChip
+import com.sympsel.symcats.ui.component.SymStatusPill
+import com.sympsel.symcats.model.enums.PetPublishStatus
+import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.ui.mock.MockPet
+import com.sympsel.symcats.ui.theme.SymInk
+import com.sympsel.symcats.ui.theme.SymSurface
+import com.sympsel.symcats.ui.theme.SymTextSecondary
+
+
+@Composable
+fun PetListScreen(
+    onPetClick: (MockPet) -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf("全部") }
+    val categories = listOf("全部", "猫咪", "狗狗", "其他")
+    val filteredPets = MockData.pets.filter { pet ->
+        (selectedCategory == "全部" || pet.category == selectedCategory) &&
+            (
+                query.isBlank() ||
+                    pet.name.contains(query, ignoreCase = true) ||
+                    pet.breed.contains(query, ignoreCase = true)
+                )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+    ) {
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = "寻找伙伴",
+            color = SymInk,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "按品种和关键词筛选待领养宠物",
+            color = SymTextSecondary,
+            fontSize = 12.sp
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("搜索名称或品种") },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(8.dp),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Search
+            )
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(categories) { category ->
+                SymChoiceChip(
+                    text = category,
+                    selected = selectedCategory == category,
+                    onClick = { selectedCategory = category }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        if (filteredPets.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "没有找到符合条件的宠物",
+                    color = SymTextSecondary,
+                    fontSize = 14.sp
+                )
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)
+            ) {
+                items(filteredPets) { pet ->
+                    PetListCard(
+                        pet = pet,
+                        onClick = { onPetClick(pet) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PetListCard(
+    pet: MockPet,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(SymSurface)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PetPortrait(
+            species = pet.species,
+            palette = pet.palette,
+            modifier = Modifier
+                .width(102.dp)
+                .height(112.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = pet.name,
+                    color = SymInk,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                SymStatusPill(
+                    text = pet.status.label,
+                    tone = if (pet.status == PetPublishStatus.ADOPTED) {
+                        StatusTone.NEUTRAL
+                    } else {
+                        StatusTone.PRIMARY
+                    }
+                )
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            Text(
+                text = "${pet.breed} · ${pet.ageText} · ${pet.genderText}",
+                color = SymTextSecondary,
+                fontSize = 11.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = pet.description,
+                color = SymTextSecondary,
+                fontSize = 11.sp,
+                lineHeight = 17.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+

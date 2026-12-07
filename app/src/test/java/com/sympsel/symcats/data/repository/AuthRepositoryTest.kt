@@ -1,7 +1,7 @@
 package com.sympsel.symcats.data.repository
 
 import com.sympsel.symcats.data.remote.AuthApi
-import com.sympsel.symcats.enums.UserRole
+import com.sympsel.symcats.model.enums.UserRole
 import com.sympsel.symcats.model.ApiResponse
 import com.sympsel.symcats.model.LoginRequest
 import com.sympsel.symcats.model.LoginResponse
@@ -81,7 +81,7 @@ class AuthRepositoryTest {
                             username = "new-user",
                             nickname = "新用户",
                             role = UserRole.USER,
-                            status = com.sympsel.symcats.enums.UserStatus.ACTIVE,
+                            status = com.sympsel.symcats.model.enums.UserStatus.ACTIVE,
                             createdAt = "2026-12-07 18:00:00"
                         )
                     )

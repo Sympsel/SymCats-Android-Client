@@ -1,6 +1,6 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.UserRole
+import com.sympsel.symcats.model.enums.UserRole
 
 data class ApiResponse<T>(
     val code: Int,

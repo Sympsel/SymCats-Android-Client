@@ -1,6 +1,7 @@
 package com.sympsel.symcats.data.local
 
 import android.content.Context
+import androidx.core.content.edit
 import com.sympsel.symcats.model.LoginResponse
 
 class SessionManager(context: Context) {
@@ -13,22 +14,22 @@ class SessionManager(context: Context) {
         get() = preferences.getString(KEY_ACCESS_TOKEN, null)
 
     fun saveSession(response: LoginResponse) {
-        preferences.edit()
-            .putString(KEY_TOKEN_TYPE, response.tokenType)
-            .putString(KEY_ACCESS_TOKEN, response.accessToken)
-            .putLong(
+        preferences.edit {
+            putString(KEY_TOKEN_TYPE, response.tokenType)
+            putString(KEY_ACCESS_TOKEN, response.accessToken)
+            putLong(
                 KEY_EXPIRES_AT,
                 System.currentTimeMillis() + response.expiresIn * 1000L
             )
-            .putString(KEY_USER_ID, response.user.id)
-            .putString(KEY_USERNAME, response.user.username)
-            .putString(KEY_NICKNAME, response.user.nickname)
-            .putString(KEY_ROLE, response.user.role.dbValue)
-            .apply()
+            putString(KEY_USER_ID, response.user.id)
+            putString(KEY_USERNAME, response.user.username)
+            putString(KEY_NICKNAME, response.user.nickname)
+            putString(KEY_ROLE, response.user.role.dbValue)
+        }
     }
 
     fun clearSession() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 
     private companion object {

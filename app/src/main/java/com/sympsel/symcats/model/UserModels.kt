@@ -1,8 +1,8 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.UserGender
-import com.sympsel.symcats.enums.UserRole
-import com.sympsel.symcats.enums.UserStatus
+import com.sympsel.symcats.model.enums.UserGender
+import com.sympsel.symcats.model.enums.UserRole
+import com.sympsel.symcats.model.enums.UserStatus
 
 data class RegisterRequest(
     val username: String,

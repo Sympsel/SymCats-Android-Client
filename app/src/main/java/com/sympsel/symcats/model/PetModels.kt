@@ -1,8 +1,8 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.PetGender
-import com.sympsel.symcats.enums.PetHealthStatus
-import com.sympsel.symcats.enums.PetPublishStatus
+import com.sympsel.symcats.model.enums.PetGender
+import com.sympsel.symcats.model.enums.PetHealthStatus
+import com.sympsel.symcats.model.enums.PetPublishStatus
 
 data class PetCategoryBrief(
     val id: String,

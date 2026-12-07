@@ -1,8 +1,8 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.ConsultCategory
-import com.sympsel.symcats.enums.ConsultStatus
-import com.sympsel.symcats.enums.ConsultVisibility
+import com.sympsel.symcats.model.enums.ConsultCategory
+import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.ConsultVisibility
 
 data class ConsultationReply(
     val id: String,

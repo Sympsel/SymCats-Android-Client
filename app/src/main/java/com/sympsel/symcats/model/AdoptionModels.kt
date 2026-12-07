@@ -1,7 +1,7 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.AdoptionStatus
-import com.sympsel.symcats.enums.HousingType
+import com.sympsel.symcats.model.enums.AdoptionStatus
+import com.sympsel.symcats.model.enums.HousingType
 
 data class AdoptionApplication(
     val id: String,

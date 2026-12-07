@@ -1,6 +1,6 @@
 package com.sympsel.symcats.model
 
-import com.sympsel.symcats.enums.FilePurpose
+import com.sympsel.symcats.model.enums.FilePurpose
 
 data class UploadedFile(
     val fileId: String,
