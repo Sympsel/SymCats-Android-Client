@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -31,6 +33,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 模拟器和真机开发时通过 adb reverse 将设备 8080 转发到宿主机。
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"http://127.0.0.1:8080/api/v1/\""
+            )
+        }
         release {
             optimization {
                 enable = false
@@ -41,6 +51,33 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+val androidSdkPath = System.getenv("ANDROID_SDK_ROOT")
+    ?: System.getenv("ANDROID_HOME")
+    ?: Properties().apply {
+        rootProject.file("local.properties")
+            .takeIf { it.exists() }
+            ?.inputStream()
+            ?.use(::load)
+    }.getProperty("sdk.dir")
+
+val adbExecutablePath = androidSdkPath?.let {
+    file(it)
+        .resolve("platform-tools")
+        .resolve(if (System.getProperty("os.name").startsWith("Windows")) "adb.exe" else "adb")
+        .absolutePath
+} ?: "adb"
+
+val reverseDebugPorts by tasks.registering(Exec::class) {
+    group = "install"
+    description = "Forward device port 8080 to the host backend for debug builds."
+    commandLine(adbExecutablePath, "reverse", "tcp:8080", "tcp:8080")
+    isIgnoreExitValue = true
+}
+
+tasks.matching { it.name == "installDebug" }.configureEach {
+    finalizedBy(reverseDebugPorts)
 }
 
 dependencies {

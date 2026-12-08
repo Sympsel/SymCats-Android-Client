@@ -7,19 +7,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,140 +51,144 @@ fun RegisterScreen(
     val accentColor = Color(0xff1ea39e)
     val titleColor = Color(0xff173a32)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(GlobalBackgroundColor)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            SymBackButton(
-                onClick = onBackClick,
-                enabled = !uiState.isLoading
-            )
-            Text(
-                text = "注册账号",
-                color = titleColor,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.width(44.dp))
-        }
-
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = GlobalBackgroundColor,
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .verticalScroll(rememberScrollState())
         ) {
-            Text(
-                text = "创建你的爱宠账号",
-                color = titleColor,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "填写基础信息后即可开始浏览待领养宠物。",
-                color = titleColor.copy(alpha = 0.6f),
-                fontSize = 14.sp,
-                lineHeight = 22.sp
-            )
-        }
-
-        InputGroup(
-            username = uiState.username,
-            nickname = uiState.nickname,
-            password = uiState.password,
-            ensurePassword = uiState.ensurePassword,
-            phone = uiState.phone,
-            email = uiState.email,
-            usernameError = uiState.usernameError,
-            nicknameError = uiState.nicknameError,
-            passwordError = uiState.passwordError,
-            ensurePasswordError = uiState.ensurePasswordError,
-            phoneError = uiState.phoneError,
-            emailError = uiState.emailError,
-            onRegisterParamChange = onRegisterParamChange,
-            enabled = !uiState.isLoading
-        )
-
-        uiState.errorMessage?.let { message ->
-            Text(
-                text = message,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 30.dp, vertical = 4.dp),
-                color = Color(0xffb3261e),
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 30.dp, vertical = 14.dp)
-                .fillMaxWidth()
-                .alpha(if (uiState.isLoading) 0.7f else 1f)
-                .background(
-                    color = accentColor,
-                    shape = RoundedCornerShape(8.dp)
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                SymBackButton(
+                    onClick = onBackClick,
+                    enabled = !uiState.isLoading
                 )
-                .clickable(
-                    enabled = !uiState.isLoading,
-                    onClick = onRegisterClick
-                )
-                .padding(horizontal = 16.dp, vertical = 13.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (uiState.isLoading) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "注册中...",
-                        color = Color.White,
-                        fontSize = 18.sp
-                    )
-                }
-            } else {
                 Text(
-                    text = "注册",
-                    color = Color.White,
-                    fontSize = 20.sp
+                    text = "注册账号",
+                    color = titleColor,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(44.dp))
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+            ) {
+                Text(
+                    text = "创建你的爱宠账号",
+                    color = titleColor,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "填写基础信息后即可开始浏览待领养宠物。",
+                    color = titleColor.copy(alpha = 0.6f),
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp
                 )
             }
-        }
 
-        Text(
-            text = "已有账号？返回登录",
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(
-                    enabled = !uiState.isLoading,
-                    onClick = onBackClick
+            InputGroup(
+                username = uiState.username,
+                nickname = uiState.nickname,
+                password = uiState.password,
+                ensurePassword = uiState.ensurePassword,
+                phone = uiState.phone,
+                email = uiState.email,
+                usernameError = uiState.usernameError,
+                nicknameError = uiState.nicknameError,
+                passwordError = uiState.passwordError,
+                ensurePasswordError = uiState.ensurePasswordError,
+                phoneError = uiState.phoneError,
+                emailError = uiState.emailError,
+                onRegisterParamChange = onRegisterParamChange,
+                enabled = !uiState.isLoading
+            )
+
+            uiState.errorMessage?.let { message ->
+                Text(
+                    text = message,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 30.dp, vertical = 4.dp),
+                    color = Color(0xffb3261e),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
                 )
-                .padding(vertical = 10.dp),
-            color = accentColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 30.dp, vertical = 14.dp)
+                    .fillMaxWidth()
+                    .alpha(if (uiState.isLoading) 0.7f else 1f)
+                    .background(
+                        color = accentColor,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .clickable(
+                        enabled = !uiState.isLoading,
+                        onClick = onRegisterClick
+                    )
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (uiState.isLoading) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "注册中...",
+                            color = Color.White,
+                            fontSize = 18.sp
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "注册",
+                        color = Color.White,
+                        fontSize = 20.sp
+                    )
+                }
+            }
+
+            Text(
+                text = "已有账号？返回登录",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        enabled = !uiState.isLoading,
+                        onClick = onBackClick
+                    )
+                    .padding(vertical = 10.dp),
+                color = accentColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+        }
     }
 }
 

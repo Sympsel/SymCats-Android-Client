@@ -102,6 +102,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 在 Throwable 中追加 toUserMessage 方法
+     */
     private fun Throwable.toUserMessage(): String {
         return when (this) {
             is AuthException -> message ?: "登录失败"
