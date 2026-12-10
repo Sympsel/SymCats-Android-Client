@@ -16,3 +16,8 @@ local.properties
 
 /docs
 /commits
+/.presentation-build
+*.zip
+*.mjs
+*.pptx
+*.txt
