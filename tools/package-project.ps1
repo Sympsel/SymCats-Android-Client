@@ -307,6 +307,7 @@ Set-Location .\symcats-backend
 | `docs/api-reference.md` | RESTful 接口、参数、响应和错误码 |
 | `docs/database-schema.sql` | MySQL 8 建表、索引和约束 |
 | `docs/database-er-diagram.md` | 实体关系、基数和关键约束说明 |
+| `docs/ai-conversation-log.md` | AI 对话、真实提示词与迭代修改记录 |
 | `docs/ui-preview.png` | 移动端界面设计参考 |
 
 完整字段和限制以公共文档及子工程 README 为准。
@@ -344,6 +345,7 @@ $docsReadme = @'
 - `api-reference.md`：RESTful API 契约。
 - `database-schema.sql`：MySQL 8 数据库结构，作为公共数据库脚本。
 - `database-er-diagram.md`：数据库实体关系与关键约束。
+- `ai-conversation-log.md`：AI 对话、真实提示词与迭代修改记录。
 - `ui-preview.png`：移动端界面设计参考。
 
 后端运行时还会使用 `symcats-backend/src/main/resources/schema.sql`、`data.sql` 和 `reset-schema.sql`；这些文件属于应用运行资源，由 Spring Boot 直接加载。
@@ -468,6 +470,7 @@ $dataTestContent
         "api-reference.md" = Join-Path $backendPath "docs\宠物领养平台-RESTful接口文档.md"
         "database-schema.sql" = Join-Path $backendPath "docs\schema.sql"
         "database-er-diagram.md" = Join-Path $backendPath "docs\database-er-diagram.md"
+        "ai-conversation-log.md" = Join-Path $androidPath "docs\SymCats-AI对话整理.md"
         "ui-preview.png" = Join-Path $backendPath "docs\pet-adoption-mobile-ui.png"
     }
     foreach ($entry in $documentSources.GetEnumerator()) {
@@ -605,6 +608,7 @@ Thumbs.db
         "docs\api-reference.md",
         "docs\database-schema.sql",
         "docs\database-er-diagram.md",
+        "docs\ai-conversation-log.md",
         "docs\ui-preview.png"
     )
     foreach ($relative in $requiredStagedFiles) {
@@ -619,6 +623,7 @@ Thumbs.db
         "api-reference.md",
         "database-schema.sql",
         "database-er-diagram.md",
+        "ai-conversation-log.md",
         "ui-preview.png"
     )
     $unexpectedDocs = Get-ChildItem -LiteralPath $docsDest -File |
