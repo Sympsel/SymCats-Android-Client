@@ -245,7 +245,26 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## API 地址配置
 
-Debug 构建默认使用 `10.0.2.2`，适用于 Android 模拟器访问宿主机。
+Debug 构建在未显式配置主机时会自动选择：
+
+- USB 真机：`127.0.0.1:8080`，通过 `adb reverse` 转发到开发电脑。
+- Android 模拟器：`10.0.2.2:8080`，直接映射到宿主机。
+
+USB 真机联调推荐使用一键脚本：
+
+```powershell
+.\scripts\run-usb-device.ps1
+```
+
+脚本会建立 `tcp:8080 -> tcp:8080` 的 USB 反向端口、构建 Debug APK、安装并启动应用。也可手工执行：
+
+```powershell
+adb -s <设备序列号> reverse tcp:8080 tcp:8080
+.\gradlew.bat :app:assembleDebug -PsymcatsBackendHost=127.0.0.1
+adb -s <设备序列号> install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+如需通过局域网直连，显式传入电脑的局域网 IP：
 
 通过 Gradle 属性覆盖后端主机：
 
@@ -262,9 +281,10 @@ $env:SYMCATS_BACKEND_HOST = "192.168.1.10"
 
 真机联调要求：
 
-- 手机和电脑处于同一局域网。
+- USB 联调时设备已授权 USB 调试；局域网联调时手机和电脑处于同一局域网。
 - 后端监听 `0.0.0.0:8080`。
-- 使用电脑局域网 IP，而不是 `localhost`。
+- 不得在真机使用模拟器专用地址 `10.0.2.2`。
+- 局域网联调应使用电脑局域网 IP，而不是手机自己的 `localhost`。
 - Android 系统允许应用访问本地网络。
 - 防火墙允许访问 8080 端口。
 
