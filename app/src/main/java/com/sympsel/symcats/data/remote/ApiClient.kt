@@ -1,6 +1,5 @@
 package com.sympsel.symcats.data.remote
 
-import com.sympsel.symcats.BuildConfig
 import com.sympsel.symcats.data.local.SessionEvents
 import com.sympsel.symcats.data.local.SessionManager
 import okhttp3.OkHttpClient
@@ -52,7 +51,7 @@ object ApiClient {
 
     private val retrofit: Retrofit by lazy {
         Retrofit.Builder()
-            .baseUrl(BuildConfig.API_BASE_URL)
+            .baseUrl(BackendEndpoint.baseUrl)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

@@ -1,6 +1,6 @@
 package com.sympsel.symcats.ui.presentation
 
-import com.sympsel.symcats.BuildConfig
+import com.sympsel.symcats.data.remote.BackendEndpoint
 import java.net.URI
 
 /**
@@ -9,7 +9,10 @@ import java.net.URI
  * - 已是 HTTP(S) 的地址会原样返回
  * - 空值、非法相对路径或无主机地址返回 `null`
  */
-fun resolveMediaUrl(value: String?): String? {
+fun resolveMediaUrl(
+    value: String?,
+    baseUrl: String = BackendEndpoint.baseUrl
+): String? {
     val path = value?.trim().orEmpty()
     if (path.isBlank()) return null
     if (path.startsWith("http://") || path.startsWith("https://")) {
@@ -17,7 +20,7 @@ fun resolveMediaUrl(value: String?): String? {
     }
     if (!path.startsWith("/")) return null
 
-    val baseUri = runCatching { URI(BuildConfig.API_BASE_URL) }.getOrNull()
+    val baseUri = runCatching { URI(baseUrl) }.getOrNull()
         ?: return null
     val authority = baseUri.rawAuthority?.takeIf { it.isNotBlank() }
         ?: return null

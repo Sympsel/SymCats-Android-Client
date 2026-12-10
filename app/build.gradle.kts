@@ -4,9 +4,13 @@ plugins {
     id("kotlin-parcelize")
 }
 
-val debugBackendHost = providers.gradleProperty("symcatsBackendHost").orNull
-    ?: System.getenv("SYMCATS_BACKEND_HOST")
-    ?: "10.0.2.2"
+val configuredDebugBackendHost = (
+    providers.gradleProperty("symcatsBackendHost").orNull
+        ?: System.getenv("SYMCATS_BACKEND_HOST")
+    )
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+val debugBackendHost = configuredDebugBackendHost ?: "127.0.0.1"
 
 android {
     namespace = "com.sympsel.symcats"
@@ -24,7 +28,17 @@ android {
         buildConfigField(
             "String",
             "API_BASE_URL",
+            "\"http://127.0.0.1:8080/api/v1/\""
+        )
+        buildConfigField(
+            "String",
+            "EMULATOR_API_BASE_URL",
             "\"http://10.0.2.2:8080/api/v1/\""
+        )
+        buildConfigField(
+            "boolean",
+            "AUTO_SELECT_API_BASE_URL",
+            "false"
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -36,11 +50,16 @@ android {
 
     buildTypes {
         debug {
-            // 模拟器默认访问 10.0.2.2；真机可通过 Gradle 属性或环境变量覆盖。
+            // 真机默认走 adb reverse；模拟器自动使用 10.0.2.2。
             buildConfigField(
                 "String",
                 "API_BASE_URL",
                 "\"http://$debugBackendHost:8080/api/v1/\""
+            )
+            buildConfigField(
+                "boolean",
+                "AUTO_SELECT_API_BASE_URL",
+                if (configuredDebugBackendHost == null) "true" else "false"
             )
         }
         release {
