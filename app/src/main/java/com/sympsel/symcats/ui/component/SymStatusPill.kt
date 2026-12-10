@@ -24,7 +24,7 @@ enum class StatusTone {
     PRIMARY,
     WARM,
     BLUE,
-    NEUTRAL,
+    NEUTRAL, // 中立
     DANGER
 }
 

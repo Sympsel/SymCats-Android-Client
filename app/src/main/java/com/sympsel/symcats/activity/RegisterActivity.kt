@@ -14,7 +14,13 @@ import com.sympsel.symcats.ui.screen.auth.RegisterScreen
 import com.sympsel.symcats.viewmodel.OnRegisterParamChange
 import com.sympsel.symcats.viewmodel.RegisterViewModel
 
+/**
+ * 注册界面
+ */
 class RegisterActivity : AppCompatActivity() {
+    /**
+     * 创建/复用 RegisterViewModel
+     */
     private val registerViewModel: RegisterViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +33,7 @@ class RegisterActivity : AppCompatActivity() {
 
                 LaunchedEffect(uiState.registeredUser?.id) {
                     if (uiState.registeredUser != null) {
+                        // 跳转登录界面
                         startActivity(
                             Intent(this@RegisterActivity, LoginActivity::class.java).apply {
                                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -36,6 +43,9 @@ class RegisterActivity : AppCompatActivity() {
                     }
                 }
 
+                /**
+                 * 注册界面 UI
+                 */
                 RegisterScreen(
                     uiState = uiState,
                     onRegisterParamChange = OnRegisterParamChange(

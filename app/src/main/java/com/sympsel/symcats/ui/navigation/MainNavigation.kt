@@ -44,6 +44,7 @@ import com.sympsel.symcats.ui.screen.admin.AdminUserManagementScreen
 import com.sympsel.symcats.ui.screen.admin.ReviewDetailScreen
 import com.sympsel.symcats.ui.screen.adoption.AdoptionFormScreen
 import com.sympsel.symcats.ui.screen.adoption.ApplicationsScreen
+import com.sympsel.symcats.ui.screen.announcement.AnnouncementDetailScreen
 import com.sympsel.symcats.ui.screen.announcement.AnnouncementsScreen
 import com.sympsel.symcats.ui.screen.consultation.ConsultationScreen
 import com.sympsel.symcats.ui.screen.home.HomeScreen
@@ -79,6 +80,7 @@ private enum class MainTab(
  */
 private enum class OverlayScreen {
     PET_DETAIL,
+    ANNOUNCEMENT_DETAIL,
     ADOPTION_FORM,
     CONSULTATION_LIST,
     CONSULTATION,
@@ -119,6 +121,9 @@ fun MainScreenWithBottomNav(
     var selectedApplicationId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
+    var selectedAnnouncementId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
     var selectedConsultationId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
@@ -134,6 +139,9 @@ fun MainScreenWithBottomNav(
     val selectedApplication =
         (uiState.pendingApplications + uiState.applications)
             .firstOrNull { it.id == selectedApplicationId }
+    val selectedAnnouncement =
+        (uiState.announcements + uiState.adminAnnouncements)
+            .firstOrNull { it.id == selectedAnnouncementId }
     val activeConsultation = if (overlay == OverlayScreen.ADMIN_CONSULTATION_DETAIL) {
         uiState.adminConsultations.firstOrNull {
             it.id == selectedConsultationId
@@ -181,13 +189,19 @@ fun MainScreenWithBottomNav(
     fun closeOverlay() {
         overlayName = null
         selectedApplicationId = null
+        selectedAnnouncementId = null
         selectedConsultationId = null
     }
 
+    // 返回按键处理，做到“从哪来，到哪去”
     BackHandler(enabled = overlay != null) {
         when (overlay) {
             OverlayScreen.ADOPTION_FORM ->
                 overlayName = OverlayScreen.PET_DETAIL.name
+            OverlayScreen.ANNOUNCEMENT_DETAIL -> {
+                selectedAnnouncementId = null
+                overlayName = null
+            }
             OverlayScreen.REVIEW_DETAIL -> {
                 selectedApplicationId = null
                 overlayName = OverlayScreen.ADMIN_REVIEW_LIST.name
@@ -308,6 +322,21 @@ fun MainScreenWithBottomNav(
                                         selectedTabName = MainTab.APPLICATIONS.name
                                         closeOverlay()
                                     }
+                                }
+                            )
+                        }
+                    }
+
+                    OverlayScreen.ANNOUNCEMENT_DETAIL -> {
+                        val announcement = selectedAnnouncement
+                        if (announcement == null) {
+                            EmptyScreen("公告内容暂不可用")
+                        } else {
+                            AnnouncementDetailScreen(
+                                announcement = announcement,
+                                onBack = {
+                                    selectedAnnouncementId = null
+                                    overlayName = null
                                 }
                             )
                         }
@@ -583,6 +612,11 @@ fun MainScreenWithBottomNav(
                             },
                             onNotificationsClick = {
                                 selectedTabName = MainTab.ANNOUNCEMENTS.name
+                            },
+                            onAnnouncementClick = { announcement ->
+                                selectedAnnouncementId = announcement.id
+                                overlayName =
+                                    OverlayScreen.ANNOUNCEMENT_DETAIL.name
                             }
                         )
 
@@ -604,7 +638,12 @@ fun MainScreenWithBottomNav(
                         )
 
                         MainTab.ANNOUNCEMENTS -> AnnouncementsScreen(
-                            announcements = uiState.announcements
+                            announcements = uiState.announcements,
+                            onAnnouncementClick = { announcement ->
+                                selectedAnnouncementId = announcement.id
+                                overlayName =
+                                    OverlayScreen.ANNOUNCEMENT_DETAIL.name
+                            }
                         )
 
                         MainTab.PROFILE -> ProfileScreen(

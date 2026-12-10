@@ -58,6 +58,9 @@ import com.sympsel.symcats.ui.theme.SymWarmSoft
 import com.sympsel.symcats.ui.theme.SymBlue
 
 
+/**
+ * 咨询信息
+ */
 private data class ConsultationMessage(
     val sender: String,
     val content: String,
@@ -65,6 +68,9 @@ private data class ConsultationMessage(
     val isAdmin: Boolean
 )
 
+/**
+ * 咨询界面 UI
+ */
 @Composable
 fun ConsultationScreen(
     consultation: Consultation?,
@@ -187,6 +193,7 @@ fun ConsultationScreen(
                 }
             }
             Spacer(modifier = Modifier.height(13.dp))
+            // 展示咨询消息
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

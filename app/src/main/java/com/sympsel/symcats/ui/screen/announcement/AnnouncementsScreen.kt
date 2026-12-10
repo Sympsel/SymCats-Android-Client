@@ -1,6 +1,7 @@
 package com.sympsel.symcats.ui.screen.announcement
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,7 +42,10 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
 @Composable
-fun AnnouncementsScreen(announcements: List<Announcement>) {
+fun AnnouncementsScreen(
+    announcements: List<Announcement>,
+    onAnnouncementClick: (Announcement) -> Unit
+) {
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
     val categories = listOf("全部", "置顶", "普通")
     val visibleAnnouncements = when (selectedCategory) {
@@ -86,23 +90,33 @@ fun AnnouncementsScreen(announcements: List<Announcement>) {
             val pinned = visibleAnnouncements.firstOrNull { it.pinned }
             if (pinned != null) {
                 item {
-                    PinnedAnnouncementCard(pinned)
+                    PinnedAnnouncementCard(
+                        announcement = pinned,
+                        onClick = { onAnnouncementClick(pinned) }
+                    )
                 }
             }
             items(visibleAnnouncements.filterNot { it.pinned }) { announcement ->
-                AnnouncementRow(announcement)
+                AnnouncementRow(
+                    announcement = announcement,
+                    onClick = { onAnnouncementClick(announcement) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PinnedAnnouncementCard(announcement: Announcement) {
+private fun PinnedAnnouncementCard(
+    announcement: Announcement,
+    onClick: () -> Unit
+) {
     val date = (announcement.publishedAt ?: announcement.createdAt).displayDate()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(SymInk, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
             .padding(17.dp)
     ) {
         SymStatusPill(
@@ -134,12 +148,16 @@ private fun PinnedAnnouncementCard(announcement: Announcement) {
 }
 
 @Composable
-private fun AnnouncementRow(announcement: Announcement) {
+private fun AnnouncementRow(
+    announcement: Announcement,
+    onClick: () -> Unit
+) {
     val date = (announcement.publishedAt ?: announcement.createdAt).displayDate()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(SymSurface, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

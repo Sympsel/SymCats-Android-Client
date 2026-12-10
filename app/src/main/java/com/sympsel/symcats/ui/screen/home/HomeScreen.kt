@@ -67,7 +67,8 @@ fun HomeScreen(
     announcements: List<Announcement>,
     onPetClick: (Pet) -> Unit,
     onSearchClick: () -> Unit,
-    onNotificationsClick: () -> Unit
+    onNotificationsClick: () -> Unit,
+    onAnnouncementClick: (Announcement) -> Unit
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
     val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
@@ -218,7 +219,8 @@ fun HomeScreen(
             item {
                 SymSectionHeader(
                     title = "平台动态",
-                    actionText = "更多公告"
+                    actionText = "更多公告",
+                    onActionClick = onNotificationsClick
                 )
             }
             item {
@@ -227,6 +229,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(SymMintSoft)
+                        .clickable { onAnnouncementClick(notice) }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -244,9 +247,7 @@ fun HomeScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f).clickable(
-                         onClick = onNotificationsClick
-                    )) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = notice.title,
                             color = SymInk,

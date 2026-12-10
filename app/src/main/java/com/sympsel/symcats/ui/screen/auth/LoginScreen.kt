@@ -59,7 +59,7 @@ private val LOGIN_SUBTITLE = """
     从第一次领养开始
 """.trimIndent()
 
-private val LOGIN_DESCRIPTION =
+private const val LOGIN_DESCRIPTION =
     "在这里你可以浏览待领养的宠物、提交领养申请、随时查看审核进度与公告。"
 
 /**
