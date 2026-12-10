@@ -19,6 +19,7 @@ import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimaryDark
 import com.sympsel.symcats.ui.theme.SymWarmSoft
 
+// 状态等级配色
 enum class StatusTone {
     PRIMARY,
     WARM,
@@ -27,6 +28,9 @@ enum class StatusTone {
     DANGER
 }
 
+/**
+ * 填充配色，显示成一排小圆点
+ */
 @Composable
 fun SymStatusPill(
     text: String,

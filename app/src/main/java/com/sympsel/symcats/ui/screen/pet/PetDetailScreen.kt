@@ -37,7 +37,18 @@ import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
-import com.sympsel.symcats.ui.mock.MockPet
+import com.sympsel.symcats.model.Pet
+import com.sympsel.symcats.ui.presentation.displayAge
+import com.sympsel.symcats.ui.presentation.displayBreed
+import com.sympsel.symcats.ui.presentation.displayColor
+import com.sympsel.symcats.ui.presentation.displayDescription
+import com.sympsel.symcats.ui.presentation.displayGender
+import com.sympsel.symcats.ui.presentation.displayHealth
+import com.sympsel.symcats.ui.presentation.displayRequirements
+import com.sympsel.symcats.ui.presentation.displayTags
+import com.sympsel.symcats.ui.presentation.displayWeight
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymBorder
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymPrimary
@@ -45,13 +56,19 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 宠物详情页
+ */
 @Composable
 fun PetDetailScreen(
-    pet: MockPet,
+    pet: Pet,
     onBack: () -> Unit,
-    onApply: () -> Unit
+    onApply: () -> Unit,
+    onConsult: () -> Unit
 ) {
     var favorite by rememberSaveable { mutableStateOf(false) }
+    val species = pet.species
+    val palette = pet.palette
 
     Column(modifier = Modifier.fillMaxSize()) {
         SymTopBar(
@@ -82,8 +99,8 @@ fun PetDetailScreen(
         ) {
             item {
                 PetPortrait(
-                    species = pet.species,
-                    palette = pet.palette,
+                    species = species,
+                    palette = palette,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(238.dp)
@@ -104,7 +121,7 @@ fun PetDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${pet.breed} · ${pet.ageText} · ${pet.genderText}",
+                            text = "${pet.displayBreed} · ${pet.displayAge} · ${pet.displayGender}",
                             color = SymTextSecondary,
                             fontSize = 12.sp
                         )
@@ -114,20 +131,20 @@ fun PetDetailScreen(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    FactTile("体重", pet.weightText, Modifier.weight(1f))
-                    FactTile("健康", pet.healthText, Modifier.weight(1f))
-                    FactTile("毛色", pet.colorText, Modifier.weight(1f))
+                    FactTile("体重", pet.displayWeight, Modifier.weight(1f))
+                    FactTile("健康", pet.displayHealth, Modifier.weight(1f))
+                    FactTile("毛色", pet.displayColor, Modifier.weight(1f))
                 }
             }
             item {
-                DetailCopyBlock("关于 ${pet.name}", pet.description)
+                DetailCopyBlock("关于 ${pet.name}", pet.displayDescription)
             }
             item {
-                DetailCopyBlock("领养要求", pet.requirements)
+                DetailCopyBlock("领养要求", pet.displayRequirements)
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    pet.tags.forEach { tag ->
+                    pet.displayTags.forEach { tag ->
                         SymStatusPill(
                             text = tag,
                             tone = StatusTone.NEUTRAL
@@ -137,6 +154,7 @@ fun PetDetailScreen(
             }
         }
         HorizontalDivider(color = SymBorder)
+        // 按钮组
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -145,7 +163,7 @@ fun PetDetailScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
-                onClick = {},
+                onClick = onConsult,
                 modifier = Modifier
                     .width(110.dp)
                     .height(48.dp),

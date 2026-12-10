@@ -20,7 +20,10 @@ fun TextInputLine(
     value: String,
     onValueChange: (String) -> Unit,
     enabled: Boolean,
-    // KeyboardType.Next 告诉输入法（软键盘），把右下角的“回车/确认”键，显示成“一个向右的箭头或文字”图标
+    /**
+     * eg.
+     * - KeyboardType.Next 告诉输入法（软键盘），把右下角的“回车/确认”键，显示成“一个向右的箭头或文字”图标
+     */
     keyboardType: KeyboardType,
     imeAction: ImeAction,
     visualTransformation: VisualTransformation = VisualTransformation.None,

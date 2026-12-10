@@ -10,22 +10,31 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.model.enums.AdoptionStatus
+import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.UserRole
 import com.sympsel.symcats.ui.screen.admin.AdminDashboardScreen
 import com.sympsel.symcats.ui.screen.admin.ReviewDetailScreen
 import com.sympsel.symcats.ui.screen.adoption.AdoptionFormScreen
@@ -35,13 +44,19 @@ import com.sympsel.symcats.ui.screen.consultation.ConsultationScreen
 import com.sympsel.symcats.ui.screen.home.HomeScreen
 import com.sympsel.symcats.ui.screen.pet.PetDetailScreen
 import com.sympsel.symcats.ui.screen.pet.PetListScreen
+import com.sympsel.symcats.ui.screen.profile.AccountSecurityScreen
+import com.sympsel.symcats.ui.screen.profile.ConsultationListScreen
+import com.sympsel.symcats.ui.screen.profile.EditProfileScreen
+import com.sympsel.symcats.ui.screen.profile.NotificationSettingsScreen
 import com.sympsel.symcats.ui.screen.profile.ProfileScreen
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
+import com.sympsel.symcats.ui.theme.SymTextSecondary
+import com.sympsel.symcats.viewmodel.MainViewModel
 
 /**
- * 标签页
+ * 应用导航栏标签
  */
 private enum class MainTab(
     val title: String,
@@ -55,18 +70,32 @@ private enum class MainTab(
 }
 
 /**
- * 子页面
+ * 二级页面枚举
  */
 private enum class OverlayScreen {
     PET_DETAIL,
     ADOPTION_FORM,
+    CONSULTATION_LIST,
     CONSULTATION,
     ADMIN_DASHBOARD,
-    REVIEW_DETAIL
+    REVIEW_DETAIL,
+    PROFILE_EDIT,
+    ACCOUNT_SECURITY,
+    NOTIFICATION_SETTINGS
 }
 
+/**
+ *
+ * 应用导航栏
+ */
 @Composable
-fun MainScreenWithBottomNav() {
+fun MainScreenWithBottomNav(
+    viewModel: MainViewModel,
+    onLoggedOut: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
     var selectedTabName by rememberSaveable {
         mutableStateOf(MainTab.HOME.name)
     }
@@ -74,28 +103,80 @@ fun MainScreenWithBottomNav() {
         mutableStateOf<String?>(null)
     }
     var selectedPetId by rememberSaveable {
-        mutableStateOf(MockData.pets.first().id)
+        mutableStateOf<String?>(null)
+    }
+    var selectedApplicationId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    var selectedConsultationId by rememberSaveable {
+        mutableStateOf<String?>(null)
     }
 
     val selectedTab = MainTab.valueOf(selectedTabName)
     val overlay = overlayName?.let(OverlayScreen::valueOf)
-    val selectedPet = MockData.pets.firstOrNull { it.id == selectedPetId }
-        ?: MockData.pets.first()
+    val selectedPet = uiState.pets.firstOrNull { it.id == selectedPetId }
+        ?: uiState.pets.firstOrNull()
+    // 加载申请
+    val selectedApplication =
+        (uiState.pendingApplications + uiState.applications)
+            .firstOrNull { it.id == selectedApplicationId }
+    val activeConsultation =
+        uiState.consultations.firstOrNull { it.id == selectedConsultationId }
+            ?: uiState.consultations.firstOrNull {
+                it.status != ConsultStatus.CLOSED
+            }
+            ?: uiState.consultations.firstOrNull()
+
+    LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
+        val message = uiState.errorMessage ?: uiState.successMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            viewModel.consumeMessage()
+        }
+    }
+
+    LaunchedEffect(selectedTab, overlay) {
+        when (selectedTab) {
+            MainTab.APPLICATIONS -> viewModel.refreshApplications()
+            MainTab.PROFILE -> viewModel.refreshProfile()
+            else -> Unit
+        }
+        when (overlay) {
+            OverlayScreen.CONSULTATION_LIST,
+            OverlayScreen.CONSULTATION -> viewModel.refreshConsultations()
+            OverlayScreen.ADMIN_DASHBOARD,
+            OverlayScreen.REVIEW_DETAIL -> viewModel.refreshAdmin()
+            else -> Unit
+        }
+    }
 
     fun closeOverlay() {
         overlayName = null
+        selectedApplicationId = null
+        selectedConsultationId = null
     }
 
     BackHandler(enabled = overlay != null) {
-        overlayName = when (overlay) {
-            OverlayScreen.ADOPTION_FORM -> OverlayScreen.PET_DETAIL.name
-            OverlayScreen.REVIEW_DETAIL -> OverlayScreen.ADMIN_DASHBOARD.name
-            else -> null
+        when (overlay) {
+            OverlayScreen.ADOPTION_FORM ->
+                overlayName = OverlayScreen.PET_DETAIL.name
+            OverlayScreen.REVIEW_DETAIL ->
+                overlayName = OverlayScreen.ADMIN_DASHBOARD.name
+            OverlayScreen.CONSULTATION -> {
+                if (selectedConsultationId == null) {
+                    overlayName = null
+                } else {
+                    selectedConsultationId = null
+                    overlayName = OverlayScreen.CONSULTATION_LIST.name
+                }
+            }
+            else -> overlayName = null
         }
     }
 
     Scaffold(
         containerColor = GlobalBackgroundColor,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (overlay == null) {
                 NavigationBar(
@@ -136,76 +217,274 @@ fun MainScreenWithBottomNav() {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (overlay) {
-                OverlayScreen.PET_DETAIL -> PetDetailScreen(
-                    pet = selectedPet,
-                    onBack = { closeOverlay() },
-                    onApply = {
-                        overlayName = OverlayScreen.ADOPTION_FORM.name
+            if (uiState.isLoading && uiState.pets.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = SymPrimary)
+                }
+            } else {
+                when (overlay) {
+                    OverlayScreen.PET_DETAIL -> {
+                        val pet = selectedPet
+                        if (pet == null) {
+                            EmptyScreen("宠物数据暂不可用")
+                        } else {
+                            PetDetailScreen(
+                                pet = pet,
+                                onBack = { closeOverlay() },
+                                onApply = {
+                                    selectedPetId = pet.id
+                                    overlayName = OverlayScreen.ADOPTION_FORM.name
+                                },
+                                onConsult = {
+                                    overlayName = OverlayScreen.CONSULTATION.name
+                                }
+                            )
+                        }
                     }
-                )
-                OverlayScreen.ADOPTION_FORM -> AdoptionFormScreen(
-                    pet = selectedPet,
-                    onBack = {
-                        overlayName = OverlayScreen.PET_DETAIL.name
-                    },
-                    onSubmit = {
-                        selectedTabName = MainTab.APPLICATIONS.name
-                        closeOverlay()
+
+                    OverlayScreen.ADOPTION_FORM -> {
+                        val pet = selectedPet
+                        if (pet == null) {
+                            EmptyScreen("宠物数据暂不可用")
+                        } else {
+                            AdoptionFormScreen(
+                                pet = pet,
+                                initialContactPhone =
+                                    uiState.currentUser?.phone
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: "13800138000",
+                                onBack = {
+                                    overlayName = OverlayScreen.PET_DETAIL.name
+                                },
+                                onSubmit = { request ->
+                                    viewModel.createAdoptionApplication(request) {
+                                        selectedTabName = MainTab.APPLICATIONS.name
+                                        closeOverlay()
+                                    }
+                                }
+                            )
+                        }
                     }
-                )
-                OverlayScreen.CONSULTATION -> ConsultationScreen(
-                    onBack = { closeOverlay() }
-                )
-                OverlayScreen.ADMIN_DASHBOARD -> AdminDashboardScreen(
-                    onBack = { closeOverlay() },
-                    onReviewClick = {
-                        overlayName = OverlayScreen.REVIEW_DETAIL.name
-                    }
-                )
-                OverlayScreen.REVIEW_DETAIL -> ReviewDetailScreen(
-                    review = MockData.pendingReview,
-                    onBack = {
-                        overlayName = OverlayScreen.ADMIN_DASHBOARD.name
-                    },
-                    onResolved = {
-                        overlayName = OverlayScreen.ADMIN_DASHBOARD.name
-                    }
-                )
-                null -> when (selectedTab) {
-                    MainTab.HOME -> HomeScreen(
-                        onPetClick = { pet ->
-                            selectedPetId = pet.id
-                            overlayName = OverlayScreen.PET_DETAIL.name
+
+                    OverlayScreen.CONSULTATION_LIST ->
+                        ConsultationListScreen(
+                            consultations = uiState.consultations,
+                            onBack = { closeOverlay() },
+                            onConsultationClick = { consultationId ->
+                                selectedConsultationId = consultationId
+                                overlayName =
+                                    OverlayScreen.CONSULTATION.name
+                            }
+                        )
+
+                    OverlayScreen.CONSULTATION -> ConsultationScreen(
+                        consultation = activeConsultation,
+                        isSending = uiState.isSubmitting,
+                        onBack = {
+                            if (selectedConsultationId != null) {
+                                selectedConsultationId = null
+                                overlayName =
+                                    OverlayScreen.CONSULTATION_LIST.name
+                            } else {
+                                closeOverlay()
+                            }
                         },
-                        onSearchClick = {
-                            selectedTabName = MainTab.PETS.name
+                        onSendReply = { content ->
+                            activeConsultation?.let { consultation ->
+                                viewModel.sendConsultationReply(
+                                    consultationId = consultation.id,
+                                    content = content,
+                                    onSuccess = {}
+                                )
+                            }
                         }
                     )
-                    MainTab.PETS -> PetListScreen(
-                        onPetClick = { pet ->
-                            selectedPetId = pet.id
-                            overlayName = OverlayScreen.PET_DETAIL.name
+
+                    OverlayScreen.ADMIN_DASHBOARD -> AdminDashboardScreen(
+                        summary = uiState.dashboard,
+                        pendingApplications = uiState.pendingApplications,
+                        onBack = { closeOverlay() },
+                        onReviewClick = { applicationId ->
+                            selectedApplicationId = applicationId
+                            overlayName = OverlayScreen.REVIEW_DETAIL.name
                         }
                     )
-                    MainTab.APPLICATIONS -> ApplicationsScreen()
-                    MainTab.ANNOUNCEMENTS -> AnnouncementsScreen()
-                    MainTab.PROFILE -> ProfileScreen(
-                        onApplicationsClick = {
-                            selectedTabName = MainTab.APPLICATIONS.name
-                        },
-                        onConsultationClick = {
-                            overlayName = OverlayScreen.CONSULTATION.name
-                        },
-                        onAnnouncementsClick = {
-                            selectedTabName = MainTab.ANNOUNCEMENTS.name
-                        },
-                        onAdminClick = {
-                            overlayName = OverlayScreen.ADMIN_DASHBOARD.name
+
+                    OverlayScreen.REVIEW_DETAIL -> {
+                        val application = selectedApplication
+                        if (application == null) {
+                            EmptyScreen("待审核申请已不存在")
+                        } else {
+                            val pet = uiState.pets.firstOrNull {
+                                it.id == application.pet.id
+                            }
+                            ReviewDetailScreen(
+                                application = application,
+                                pet = pet,
+                                onBack = {
+                                    overlayName = OverlayScreen.ADMIN_DASHBOARD.name
+                                },
+                                onApprove = {
+                                    viewModel.reviewApplication(
+                                        applicationId = application.id,
+                                        status = AdoptionStatus.APPROVED,
+                                        reviewRemark = null
+                                    ) {
+                                        overlayName =
+                                            OverlayScreen.ADMIN_DASHBOARD.name
+                                        selectedApplicationId = null
+                                    }
+                                },
+                                onReject = {
+                                    viewModel.reviewApplication(
+                                        applicationId = application.id,
+                                        status = AdoptionStatus.REJECTED,
+                                        reviewRemark = "不符合领养条件"
+                                    ) {
+                                        overlayName =
+                                            OverlayScreen.ADMIN_DASHBOARD.name
+                                        selectedApplicationId = null
+                                    }
+                                }
+                            )
                         }
-                    )
+                    }
+
+                    OverlayScreen.PROFILE_EDIT -> {
+                        val user = uiState.currentUser
+                        if (user == null) {
+                            EmptyScreen("个人资料暂不可用")
+                        } else {
+                            EditProfileScreen(
+                                user = user,
+                                isSaving = uiState.isSubmitting,
+                                onBack = { closeOverlay() },
+                                onSave = { request ->
+                                    viewModel.updateProfile(request) {
+                                        closeOverlay()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    OverlayScreen.ACCOUNT_SECURITY -> {
+                        val user = uiState.currentUser
+                        if (user == null) {
+                            EmptyScreen("账号信息暂不可用")
+                        } else {
+                            AccountSecurityScreen(
+                                user = user,
+                                isSaving = uiState.isSubmitting,
+                                onBack = { closeOverlay() },
+                                // 修改账号密码回调
+                                onChangePassword = { oldPassword, newPassword ->
+                                    viewModel.updatePassword(
+                                        oldPassword = oldPassword,
+                                        newPassword = newPassword
+                                    ) {
+                                        closeOverlay()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    OverlayScreen.NOTIFICATION_SETTINGS ->
+                        NotificationSettingsScreen(
+                            preferences = uiState.notificationPreferences,
+                            onPreferencesChange =
+                                viewModel::updateNotificationPreferences,
+                            onBack = { closeOverlay() }
+                        )
+
+                    null -> when (selectedTab) {
+                        MainTab.HOME -> HomeScreen(
+                            pets = uiState.pets,
+                            categories = uiState.categories,
+                            announcements = uiState.announcements,
+                            onPetClick = { pet ->
+                                selectedPetId = pet.id
+                                overlayName = OverlayScreen.PET_DETAIL.name
+                            },
+                            onSearchClick = {
+                                selectedTabName = MainTab.PETS.name
+                            }
+                        )
+
+                        MainTab.PETS -> PetListScreen(
+                            pets = uiState.pets,
+                            categories = uiState.categories,
+                            onPetClick = { pet ->
+                                selectedPetId = pet.id
+                                overlayName = OverlayScreen.PET_DETAIL.name
+                            }
+                        )
+
+                        MainTab.APPLICATIONS -> ApplicationsScreen(
+                            applications = uiState.applications
+                        )
+
+                        MainTab.ANNOUNCEMENTS -> AnnouncementsScreen(
+                            announcements = uiState.announcements
+                        )
+
+                        MainTab.PROFILE -> ProfileScreen(
+                            user = uiState.currentUser,
+                            overview = uiState.overview,
+                            notificationPreferences =
+                                uiState.notificationPreferences,
+                            announcementCount = uiState.announcements.size,
+                            onApplicationsClick = {
+                                selectedTabName = MainTab.APPLICATIONS.name
+                            },
+                            onConsultationClick = {
+                                overlayName =
+                                    OverlayScreen.CONSULTATION_LIST.name
+                            },
+                            onAnnouncementsClick = {
+                                selectedTabName = MainTab.ANNOUNCEMENTS.name
+                            },
+                            onAdminClick = {
+                                if (uiState.currentUser?.role == UserRole.ADMIN) {
+                                    overlayName =
+                                        OverlayScreen.ADMIN_DASHBOARD.name
+                                }
+                            },
+                            onEditProfileClick = {
+                                overlayName = OverlayScreen.PROFILE_EDIT.name
+                            },
+                            onAccountSecurityClick = {
+                                overlayName =
+                                    OverlayScreen.ACCOUNT_SECURITY.name
+                            },
+                            onNotificationSettingsClick = {
+                                overlayName =
+                                    OverlayScreen.NOTIFICATION_SETTINGS.name
+                            },
+                            onLogoutClick = {
+                                viewModel.logout(onComplete = onLoggedOut)
+                            }
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EmptyScreen(message: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = message,
+            color = SymTextSecondary
+        )
     }
 }

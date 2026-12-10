@@ -30,6 +30,9 @@ enum class PetSpecies {
     RABBIT
 }
 
+/**
+ * 宠物的颜色
+ */
 enum class PetPalette {
     GOLD,
     ORANGE,
@@ -37,6 +40,9 @@ enum class PetPalette {
     ROSE
 }
 
+/**
+ * 绘制动物肖像
+ */
 @Composable
 fun PetPortrait(
     species: PetSpecies,

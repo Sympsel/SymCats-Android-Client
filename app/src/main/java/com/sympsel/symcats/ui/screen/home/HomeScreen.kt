@@ -43,8 +43,16 @@ import com.sympsel.symcats.ui.component.PetPortrait
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymSectionHeader
 import com.sympsel.symcats.ui.component.SymStatusPill
-import com.sympsel.symcats.ui.mock.MockData
-import com.sympsel.symcats.ui.mock.MockPet
+import com.sympsel.symcats.model.Announcement
+import com.sympsel.symcats.model.Pet
+import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.ui.presentation.displayAge
+import com.sympsel.symcats.ui.presentation.displayBreed
+import com.sympsel.symcats.ui.presentation.displayDescription
+import com.sympsel.symcats.ui.presentation.displayGender
+import com.sympsel.symcats.ui.presentation.displayTags
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
@@ -54,15 +62,23 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 @Composable
 fun HomeScreen(
-    onPetClick: (MockPet) -> Unit,
+    pets: List<Pet>,
+    categories: List<PetCategory>,
+    announcements: List<Announcement>,
+    onPetClick: (Pet) -> Unit,
     onSearchClick: () -> Unit
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
-    val categories = listOf("全部", "猫咪", "狗狗", "其他")
+    val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
     val visiblePets = when (selectedCategory) {
-        "全部" -> MockData.pets
-        else -> MockData.pets.filter { it.category == selectedCategory }
+        "全部" -> pets
+        else -> {
+            val categoryId = categories.firstOrNull { it.name == selectedCategory }?.id
+            pets.filter { it.category.id == categoryId }
+        }
     }
+    val featuredPet = visiblePets.firstOrNull()
+    val notice = announcements.firstOrNull()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -89,7 +105,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "今天也有 ${MockData.availablePetCount} 位伙伴在等待",
+                        text = "今天也有 ${pets.size} 位伙伴在等待",
                         color = SymTextSecondary,
                         fontSize = 12.sp
                     )
@@ -145,7 +161,7 @@ fun HomeScreen(
 
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categories) { category ->
+                items(categoryNames) { category ->
                     SymChoiceChip(
                         text = category,
                         selected = selectedCategory == category,
@@ -155,11 +171,21 @@ fun HomeScreen(
             }
         }
 
-        item {
-            FeaturedPetCard(
-                pet = visiblePets.firstOrNull() ?: MockData.pets.first(),
-                onClick = { onPetClick(visiblePets.firstOrNull() ?: MockData.pets.first()) }
-            )
+        if (featuredPet != null) {
+            item {
+                FeaturedPetCard(
+                    pet = featuredPet,
+                    onClick = { onPetClick(featuredPet) }
+                )
+            }
+        } else {
+            item {
+                Text(
+                    text = "暂时没有符合条件的待领养宠物",
+                    color = SymTextSecondary,
+                    fontSize = 13.sp
+                )
+            }
         }
 
         item {
@@ -188,9 +214,9 @@ fun HomeScreen(
             )
         }
 
-        item {
-            val notice = MockData.announcements.first()
-            Row(
+        if (notice != null) {
+            item {
+                Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
@@ -221,12 +247,13 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = notice.summary,
+                        text = notice.summary.orEmpty(),
                         color = SymTextSecondary,
                         fontSize = 11.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
                 }
             }
         }
@@ -235,9 +262,11 @@ fun HomeScreen(
 
 @Composable
 private fun FeaturedPetCard(
-    pet: MockPet,
+    pet: Pet,
     onClick: () -> Unit
 ) {
+    val species = pet.species
+    val palette = pet.palette
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -248,8 +277,8 @@ private fun FeaturedPetCard(
     ) {
         Row(modifier = Modifier.padding(10.dp)) {
             PetPortrait(
-                species = pet.species,
-                palette = pet.palette,
+                species = species,
+                palette = palette,
                 modifier = Modifier
                     .width(142.dp)
                     .height(178.dp)
@@ -275,13 +304,13 @@ private fun FeaturedPetCard(
                 }
                 Spacer(modifier = Modifier.height(5.dp))
                 Text(
-                    text = "${pet.breed} · ${pet.ageText} · ${pet.genderText}",
+                    text = "${pet.displayBreed} · ${pet.displayAge} · ${pet.displayGender}",
                     color = SymTextSecondary,
                     fontSize = 11.sp
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = pet.description,
+                    text = pet.displayDescription,
                     color = SymTextSecondary,
                     fontSize = 12.sp,
                     lineHeight = 19.sp,
@@ -290,7 +319,7 @@ private fun FeaturedPetCard(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pet.tags.take(2).forEach { tag ->
+                    pet.displayTags.take(2).forEach { tag ->
                         Text(
                             text = tag,
                             modifier = Modifier
@@ -325,9 +354,11 @@ private fun FeaturedPetCard(
 
 @Composable
 private fun MiniPetCard(
-    pet: MockPet,
+    pet: Pet,
     onClick: () -> Unit
 ) {
+    val species = pet.species
+    val palette = pet.palette
     Card(
         modifier = Modifier
             .width(164.dp)
@@ -337,8 +368,8 @@ private fun MiniPetCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         PetPortrait(
-            species = pet.species,
-            palette = pet.palette,
+            species = species,
+            palette = palette,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(108.dp)
@@ -356,14 +387,14 @@ private fun MiniPetCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = pet.ageText,
+                    text = pet.displayAge,
                     color = SymTextSecondary,
                     fontSize = 9.sp
                 )
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = "${pet.breed} · ${pet.genderText}",
+                text = "${pet.displayBreed} · ${pet.displayGender}",
                 color = SymTextSecondary,
                 fontSize = 10.sp
             )

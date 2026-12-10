@@ -42,7 +42,13 @@ import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
-import com.sympsel.symcats.ui.mock.MockPet
+import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
+import com.sympsel.symcats.model.Pet
+import com.sympsel.symcats.model.enums.HousingType
+import com.sympsel.symcats.ui.presentation.displayAge
+import com.sympsel.symcats.ui.presentation.displayBreed
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
@@ -51,16 +57,22 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 @Composable
 fun AdoptionFormScreen(
-    pet: MockPet,
+    pet: Pet,
+    initialContactPhone: String,
     onBack: () -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: (CreateAdoptionApplicationRequest) -> Unit
 ) {
     var housingIndex by rememberSaveable { mutableIntStateOf(1) }
     var acceptedHomeVisit by rememberSaveable { mutableStateOf(true) }
     var acceptedFollowUp by rememberSaveable { mutableStateOf(true) }
+    var contactPhone by rememberSaveable(pet.id) {
+        mutableStateOf(initialContactPhone)
+    }
     var carePlan by rememberSaveable {
         mutableStateOf("工作日早晚喂食和互动，周末清洁环境；家人可在出差时协助照护。")
     }
+    val species = pet.species
+    val palette = pet.palette
 
     Column(modifier = Modifier.fillMaxSize()) {
         SymTopBar(
@@ -83,8 +95,8 @@ fun AdoptionFormScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PetPortrait(
-                    species = pet.species,
-                    palette = pet.palette,
+                    species = species,
+                    palette = palette,
                     modifier = Modifier
                         .width(72.dp)
                         .height(64.dp)
@@ -99,7 +111,7 @@ fun AdoptionFormScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${pet.breed} · ${pet.ageText}",
+                        text = "${pet.displayBreed} · ${pet.displayAge}",
                         color = SymTextSecondary,
                         fontSize = 11.sp
                     )
@@ -116,8 +128,8 @@ fun AdoptionFormScreen(
             )
             Spacer(modifier = Modifier.height(7.dp))
             OutlinedTextField(
-                value = "13800138000",
-                onValueChange = {},
+                value = contactPhone,
+                onValueChange = { contactPhone = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(7.dp),
@@ -177,7 +189,25 @@ fun AdoptionFormScreen(
             Spacer(modifier = Modifier.height(18.dp))
             SymPrimaryButton(
                 text = "提交领养申请",
-                onClick = onSubmit,
+                onClick = {
+                    onSubmit(
+                        CreateAdoptionApplicationRequest(
+                            petId = pet.id,
+                            contactPhone = contactPhone.trim(),
+                            housingType = when (housingIndex) {
+                                0 -> HousingType.OWNED
+                                1 -> HousingType.RENTED
+                                else -> HousingType.OTHER
+                            },
+                            familyAgreed = true,
+                            hasPetExperience = true,
+                            dailyCarePlan = carePlan.trim(),
+                            emergencyPlan = "出现异常时由同住家人协助，并送往附近宠物医院。",
+                            acceptHomeVisit = acceptedHomeVisit,
+                            acceptFollowUp = acceptedFollowUp
+                        )
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = acceptedHomeVisit && acceptedFollowUp
             )

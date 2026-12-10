@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymPrimary
 
+/**
+ *
+ */
 @Composable
 fun SymSectionHeader(
     title: String,

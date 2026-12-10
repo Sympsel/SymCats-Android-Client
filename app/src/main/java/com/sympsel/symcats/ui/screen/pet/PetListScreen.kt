@@ -41,9 +41,15 @@ import com.sympsel.symcats.ui.component.PetPortrait
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymStatusPill
+import com.sympsel.symcats.model.Pet
+import com.sympsel.symcats.model.PetCategory
 import com.sympsel.symcats.model.enums.PetPublishStatus
-import com.sympsel.symcats.ui.mock.MockData
-import com.sympsel.symcats.ui.mock.MockPet
+import com.sympsel.symcats.ui.presentation.displayAge
+import com.sympsel.symcats.ui.presentation.displayBreed
+import com.sympsel.symcats.ui.presentation.displayDescription
+import com.sympsel.symcats.ui.presentation.displayGender
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
@@ -51,17 +57,20 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 @Composable
 fun PetListScreen(
-    onPetClick: (MockPet) -> Unit
+    pets: List<Pet>,
+    categories: List<PetCategory>,
+    onPetClick: (Pet) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
-    val categories = listOf("全部", "猫咪", "狗狗", "其他")
-    val filteredPets = MockData.pets.filter { pet ->
-        (selectedCategory == "全部" || pet.category == selectedCategory) &&
+    val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
+    val selectedCategoryId = categories.firstOrNull { it.name == selectedCategory }?.id
+    val filteredPets = pets.filter { pet ->
+        (selectedCategory == "全部" || pet.category.id == selectedCategoryId) &&
             (
                 query.isBlank() ||
                     pet.name.contains(query, ignoreCase = true) ||
-                    pet.breed.contains(query, ignoreCase = true)
+                    pet.displayBreed.contains(query, ignoreCase = true)
                 )
     }
 
@@ -104,7 +113,7 @@ fun PetListScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(categories) { category ->
+            items(categoryNames) { category ->
                 SymChoiceChip(
                     text = category,
                     selected = selectedCategory == category,
@@ -142,9 +151,11 @@ fun PetListScreen(
 
 @Composable
 private fun PetListCard(
-    pet: MockPet,
+    pet: Pet,
     onClick: () -> Unit
 ) {
+    val species = pet.species
+    val palette = pet.palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -155,8 +166,8 @@ private fun PetListCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         PetPortrait(
-            species = pet.species,
-            palette = pet.palette,
+            species = species,
+            palette = palette,
             modifier = Modifier
                 .width(102.dp)
                 .height(112.dp)
@@ -185,13 +196,13 @@ private fun PetListCard(
             }
             Spacer(modifier = Modifier.height(5.dp))
             Text(
-                text = "${pet.breed} · ${pet.ageText} · ${pet.genderText}",
+                text = "${pet.displayBreed} · ${pet.displayAge} · ${pet.displayGender}",
                 color = SymTextSecondary,
                 fontSize = 11.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = pet.description,
+                text = pet.displayDescription,
                 color = SymTextSecondary,
                 fontSize = 11.sp,
                 lineHeight = 17.sp,

@@ -34,9 +34,14 @@ import com.sympsel.symcats.ui.component.PetPortrait
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymStatusPill
+import com.sympsel.symcats.model.AdoptionApplication
 import com.sympsel.symcats.model.enums.AdoptionStatus
-import com.sympsel.symcats.ui.mock.MockApplication
-import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.ui.presentation.applicationNumber
+import com.sympsel.symcats.ui.presentation.displayDateTime
+import com.sympsel.symcats.ui.presentation.displayNote
+import com.sympsel.symcats.ui.presentation.displayProgress
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymBorder
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymPrimary
@@ -45,17 +50,17 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
 @Composable
-fun ApplicationsScreen() {
+fun ApplicationsScreen(applications: List<AdoptionApplication>) {
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
     val filters = listOf("全部", "待审核", "已通过")
-    val applications = when (selectedFilter) {
-        "待审核" -> MockData.applications.filter {
+    val visibleApplications = when (selectedFilter) {
+        "待审核" -> applications.filter {
             it.status == AdoptionStatus.PENDING
         }
-        "已通过" -> MockData.applications.filter {
+        "已通过" -> applications.filter {
             it.status == AdoptionStatus.APPROVED
         }
-        else -> MockData.applications
+        else -> applications
     }
 
     Column(
@@ -80,7 +85,11 @@ fun ApplicationsScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             filters.forEach { filter ->
                 SymChoiceChip(
-                    text = if (filter == "全部") "全部 3" else filter,
+                    text = when (filter) {
+                        "全部" -> "全部 ${applications.size}"
+                        "待审核" -> "待审核 ${applications.count { it.status == AdoptionStatus.PENDING }}"
+                        else -> "已通过 ${applications.count { it.status == AdoptionStatus.APPROVED }}"
+                    },
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter }
                 )
@@ -91,7 +100,7 @@ fun ApplicationsScreen() {
             verticalArrangement = Arrangement.spacedBy(11.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            items(applications) { application ->
+            items(visibleApplications) { application ->
                 ApplicationCard(application)
             }
         }
@@ -99,7 +108,7 @@ fun ApplicationsScreen() {
 }
 
 @Composable
-private fun ApplicationCard(application: MockApplication) {
+private fun ApplicationCard(application: AdoptionApplication) {
     val tone = when (application.status) {
         AdoptionStatus.PENDING -> StatusTone.WARM
         AdoptionStatus.APPROVED -> StatusTone.PRIMARY
@@ -119,8 +128,8 @@ private fun ApplicationCard(application: MockApplication) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             PetPortrait(
-                species = application.species,
-                palette = application.palette,
+                species = application.pet.species,
+                palette = application.pet.palette,
                 modifier = Modifier
                     .width(58.dp)
                     .height(58.dp)
@@ -128,14 +137,14 @@ private fun ApplicationCard(application: MockApplication) {
             Spacer(modifier = Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = application.petName,
+                    text = application.pet.name,
                     color = SymInk,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = application.applicationNo,
+                    text = application.applicationNumber,
                     color = SymTextSecondary,
                     fontSize = 9.sp
                 )
@@ -147,14 +156,14 @@ private fun ApplicationCard(application: MockApplication) {
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = application.note,
+            text = application.displayNote,
             color = SymTextSecondary,
             fontSize = 11.sp,
             lineHeight = 17.sp
         )
         Spacer(modifier = Modifier.height(11.dp))
         ProgressIndicator(
-            progress = application.progress,
+            progress = application.displayProgress,
             status = application.status
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -165,7 +174,7 @@ private fun ApplicationCard(application: MockApplication) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "提交时间 ${application.submittedAt}",
+                text = "提交时间 ${application.createdAt.displayDateTime()}",
                 color = SymTextSecondary,
                 fontSize = 9.sp
             )

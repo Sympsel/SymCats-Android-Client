@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.enums.ConsultStatus
-import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.model.enums.UserRole
+import com.sympsel.symcats.ui.presentation.displayTime
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymBlueSoft
 import com.sympsel.symcats.ui.theme.SymBorder
@@ -54,10 +56,43 @@ import com.sympsel.symcats.ui.theme.SymWarmSoft
 import com.sympsel.symcats.ui.theme.SymBlue
 
 
+private data class ConsultationMessage(
+    val sender: String,
+    val content: String,
+    val time: String,
+    val isAdmin: Boolean
+)
+
 @Composable
-fun ConsultationScreen(onBack: () -> Unit) {
+fun ConsultationScreen(
+    consultation: Consultation?,
+    isSending: Boolean,
+    onBack: () -> Unit,
+    onSendReply: (String) -> Unit
+) {
     var draft by rememberSaveable { mutableStateOf("") }
-    val messages = MockData.consultationMessages
+    val messages = consultation?.let { item ->
+        buildList {
+            add(
+                ConsultationMessage(
+                    sender = item.user.nickname,
+                    content = item.content,
+                    time = item.createdAt.displayTime(),
+                    isAdmin = false
+                )
+            )
+            item.replies.forEach { reply ->
+                add(
+                    ConsultationMessage(
+                        sender = reply.sender.nickname,
+                        content = reply.content,
+                        time = reply.createdAt.displayTime(),
+                        isAdmin = reply.sender.role == UserRole.ADMIN
+                    )
+                )
+            }
+        }
+    }.orEmpty()
 
     Column(
         modifier = Modifier
@@ -66,11 +101,11 @@ fun ConsultationScreen(onBack: () -> Unit) {
     ) {
         SymTopBar(
             title = "在线咨询",
-            subtitle = "领养后需要准备什么？",
+            subtitle = consultation?.subject ?: "暂无咨询记录",
             onBack = onBack,
             trailing = {
                 SymStatusPill(
-                    text = ConsultStatus.ANSWERED.label,
+                    text = consultation?.status?.label ?: ConsultStatus.PENDING.label,
                     tone = StatusTone.PRIMARY
                 )
             }
@@ -103,14 +138,16 @@ fun ConsultationScreen(onBack: () -> Unit) {
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "第一次领养需要准备什么？",
+                        text = consultation?.subject ?: "暂无咨询记录",
                         color = SymInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "公开咨询 · 3 条回复",
+                        text = consultation?.let {
+                            "${it.visibility.label}咨询 · ${it.replies.size} 条回复"
+                        } ?: "暂时没有可展示的咨询",
                         color = SymTextSecondary,
                         fontSize = 9.sp
                     )
@@ -150,19 +187,30 @@ fun ConsultationScreen(onBack: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(
-                onClick = { draft = "" },
-                enabled = draft.isNotBlank(),
+                onClick = {
+                    onSendReply(draft.trim())
+                    draft = ""
+                },
+                enabled = draft.isNotBlank() && consultation != null && !isSending,
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        if (draft.isNotBlank()) SymPrimary else SymBlueSoft,
+                        if (draft.isNotBlank() && consultation != null && !isSending) {
+                            SymPrimary
+                        } else {
+                            SymBlueSoft
+                        },
                         CircleShape
                     )
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Send,
                     contentDescription = "发送",
-                    tint = if (draft.isNotBlank()) Color.White else SymTextSecondary
+                    tint = if (draft.isNotBlank() && consultation != null && !isSending) {
+                        Color.White
+                    } else {
+                        SymTextSecondary
+                    }
                 )
             }
         }

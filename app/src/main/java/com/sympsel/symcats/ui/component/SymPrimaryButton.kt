@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.theme.SymPrimary
 
+/**
+ * 点击后可以选择是否禁用，用于防止重复提交
+ */
 @Composable
 fun SymPrimaryButton(
     text: String,

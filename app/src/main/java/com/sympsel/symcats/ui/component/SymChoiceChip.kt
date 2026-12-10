@@ -18,6 +18,9 @@ import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 选择标签 - 宠物页面每个条目的右上角
+ */
 @Composable
 fun SymChoiceChip(
     text: String,

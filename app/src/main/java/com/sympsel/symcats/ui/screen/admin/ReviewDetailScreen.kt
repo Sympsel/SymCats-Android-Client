@@ -33,8 +33,12 @@ import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymSectionHeader
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
-import com.sympsel.symcats.ui.mock.MockData
-import com.sympsel.symcats.ui.mock.MockReview
+import com.sympsel.symcats.model.AdoptionApplication
+import com.sympsel.symcats.model.Pet
+import com.sympsel.symcats.ui.presentation.applicationNumber
+import com.sympsel.symcats.ui.presentation.displayDateTime
+import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymBlueSoft
 import com.sympsel.symcats.ui.theme.SymBorder
@@ -48,10 +52,14 @@ import com.sympsel.symcats.ui.theme.SymWarm
 
 @Composable
 fun ReviewDetailScreen(
-    review: MockReview,
+    application: AdoptionApplication,
+    pet: Pet?,
     onBack: () -> Unit,
-    onResolved: () -> Unit
+    onApprove: () -> Unit,
+    onReject: () -> Unit
 ) {
+    val species = pet?.species ?: application.pet.species
+    val palette = pet?.palette ?: application.pet.palette
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -62,7 +70,7 @@ fun ReviewDetailScreen(
             onBack = onBack,
             trailing = {
                 SymStatusPill(
-                    text = "待审核",
+                    text = application.status.label,
                     tone = StatusTone.WARM
                 )
             }
@@ -91,7 +99,9 @@ fun ReviewDetailScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = review.applicantName.first().toString(),
+                            text = application.applicant.nickname.firstOrNull()
+                                ?.toString()
+                                ?: "用",
                             color = SymInk,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
@@ -100,14 +110,14 @@ fun ReviewDetailScreen(
                     Spacer(modifier = Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = review.applicantName,
+                            text = application.applicant.nickname,
                             color = SymInk,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${review.applicantAccount} · 普通用户",
+                            text = "用户 ${application.applicant.id.takeLast(8)}",
                             color = SymTextSecondary,
                             fontSize = 10.sp
                         )
@@ -127,8 +137,8 @@ fun ReviewDetailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PetPortrait(
-                        species = MockData.pets.first().species,
-                        palette = MockData.pets.first().palette,
+                        species = species,
+                        palette = palette,
                         modifier = Modifier
                             .width(62.dp)
                             .height(56.dp)
@@ -136,14 +146,14 @@ fun ReviewDetailScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "申请领养“${review.petName}”",
+                            text = "申请领养“${application.pet.name}”",
                             color = SymInk,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${review.applicationNo} · ${review.submittedAt}",
+                            text = "${application.applicationNumber} · ${application.createdAt.displayDateTime()}",
                             color = SymTextSecondary,
                             fontSize = 9.sp
                         )
@@ -152,16 +162,28 @@ fun ReviewDetailScreen(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ReviewInfoCell("居住情况", review.housing, Modifier.weight(1f))
-                    ReviewInfoCell("家庭意见", review.familyAgreement, Modifier.weight(1f))
-                    ReviewInfoCell("养宠经验", review.experience, Modifier.weight(1f))
+                    ReviewInfoCell(
+                        "居住情况",
+                        application.housingType.label,
+                        Modifier.weight(1f)
+                    )
+                    ReviewInfoCell(
+                        "家庭意见",
+                        if (application.familyAgreed) "全家同意" else "尚未确认",
+                        Modifier.weight(1f)
+                    )
+                    ReviewInfoCell(
+                        "养宠经验",
+                        if (application.hasPetExperience) "有经验" else "无经验",
+                        Modifier.weight(1f)
+                    )
                 }
             }
             item {
-                ReviewCopyBlock("日常照护计划", review.carePlan)
+                ReviewCopyBlock("日常照护计划", application.dailyCarePlan)
             }
             item {
-                ReviewCopyBlock("紧急情况预案", review.emergencyPlan)
+                ReviewCopyBlock("紧急情况预案", application.emergencyPlan)
             }
             item {
                 Column {
@@ -203,7 +225,7 @@ fun ReviewDetailScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
-                onClick = onResolved,
+                onClick = onReject,
                 modifier = Modifier
                     .width(112.dp)
                     .height(48.dp),
@@ -218,7 +240,7 @@ fun ReviewDetailScreen(
             }
             SymPrimaryButton(
                 text = "审核通过",
-                onClick = onResolved,
+                onClick = onApprove,
                 modifier = Modifier.weight(1f)
             )
         }

@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymStatusPill
-import com.sympsel.symcats.ui.mock.MockAnnouncement
-import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.model.Announcement
+import com.sympsel.symcats.ui.presentation.displayDate
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
@@ -41,14 +41,13 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
 @Composable
-fun AnnouncementsScreen() {
+fun AnnouncementsScreen(announcements: List<Announcement>) {
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
-    val categories = listOf("全部", "领养须知", "平台活动")
-    val announcements = when (selectedCategory) {
-        "全部" -> MockData.announcements
-        else -> MockData.announcements.filter {
-            it.category == selectedCategory
-        }
+    val categories = listOf("全部", "置顶", "普通")
+    val visibleAnnouncements = when (selectedCategory) {
+        "全部" -> announcements
+        "置顶" -> announcements.filter { it.pinned }
+        else -> announcements.filterNot { it.pinned }
     }
 
     Column(
@@ -84,13 +83,13 @@ fun AnnouncementsScreen() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            val pinned = announcements.firstOrNull { it.pinned }
+            val pinned = visibleAnnouncements.firstOrNull { it.pinned }
             if (pinned != null) {
                 item {
                     PinnedAnnouncementCard(pinned)
                 }
             }
-            items(announcements.filterNot { it.pinned }) { announcement ->
+            items(visibleAnnouncements.filterNot { it.pinned }) { announcement ->
                 AnnouncementRow(announcement)
             }
         }
@@ -98,7 +97,8 @@ fun AnnouncementsScreen() {
 }
 
 @Composable
-private fun PinnedAnnouncementCard(announcement: MockAnnouncement) {
+private fun PinnedAnnouncementCard(announcement: Announcement) {
+    val date = (announcement.publishedAt ?: announcement.createdAt).displayDate()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -106,7 +106,7 @@ private fun PinnedAnnouncementCard(announcement: MockAnnouncement) {
             .padding(17.dp)
     ) {
         SymStatusPill(
-            text = announcement.category,
+            text = "置顶公告",
             tone = StatusTone.WARM
         )
         Spacer(modifier = Modifier.height(13.dp))
@@ -119,14 +119,14 @@ private fun PinnedAnnouncementCard(announcement: MockAnnouncement) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = announcement.summary,
+            text = announcement.summary.orEmpty(),
             color = Color.White.copy(alpha = 0.72f),
             fontSize = 11.sp,
             lineHeight = 17.sp
         )
         Spacer(modifier = Modifier.height(11.dp))
         Text(
-            text = announcement.date,
+            text = date,
             color = Color.White.copy(alpha = 0.6f),
             fontSize = 10.sp
         )
@@ -134,7 +134,8 @@ private fun PinnedAnnouncementCard(announcement: MockAnnouncement) {
 }
 
 @Composable
-private fun AnnouncementRow(announcement: MockAnnouncement) {
+private fun AnnouncementRow(announcement: Announcement) {
+    val date = (announcement.publishedAt ?: announcement.createdAt).displayDate()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,13 +151,13 @@ private fun AnnouncementRow(announcement: MockAnnouncement) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = announcement.date.takeLast(2),
+                text = date.takeLast(2),
                 color = SymPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = announcement.date.drop(5).take(2) + "月",
+                text = date.drop(5).take(2) + "月",
                 color = SymTextSecondary,
                 fontSize = 8.sp
             )
@@ -173,7 +174,7 @@ private fun AnnouncementRow(announcement: MockAnnouncement) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "${announcement.category} · ${announcement.summary}",
+                text = "平台公告 · ${announcement.summary.orEmpty()}",
                 color = SymTextSecondary,
                 fontSize = 9.sp,
                 maxLines = 1,

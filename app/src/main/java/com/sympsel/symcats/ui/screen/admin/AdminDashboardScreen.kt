@@ -37,7 +37,9 @@ import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymSectionHeader
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
-import com.sympsel.symcats.ui.mock.MockData
+import com.sympsel.symcats.model.AdminDashboardSummary
+import com.sympsel.symcats.model.AdoptionApplication
+import com.sympsel.symcats.ui.presentation.displayDateTime
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymBlueSoft
 import com.sympsel.symcats.ui.theme.SymBorder
@@ -50,8 +52,10 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 @Composable
 fun AdminDashboardScreen(
+    summary: AdminDashboardSummary?,
+    pendingApplications: List<AdoptionApplication>,
     onBack: () -> Unit,
-    onReviewClick: () -> Unit
+    onReviewClick: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -60,7 +64,7 @@ fun AdminDashboardScreen(
     ) {
         SymTopBar(
             title = "管理工作台",
-            subtitle = "2026-12-07",
+            subtitle = "实时数据",
             onBack = onBack,
             trailing = {
                 SymStatusPill(
@@ -80,17 +84,17 @@ fun AdminDashboardScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     AdminMetricCard(
-                        value = MockData.availablePetCount.toString(),
+                        value = (summary?.availablePetCount ?: 0).toString(),
                         label = "待领养宠物",
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        value = MockData.pendingApplicationCount.toString(),
+                        value = (summary?.pendingApplicationCount ?: 0).toString(),
                         label = "待审核申请",
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        value = MockData.pendingConsultationCount.toString(),
+                        value = (summary?.pendingConsultationCount ?: 0).toString(),
                         label = "待回复咨询",
                         modifier = Modifier.weight(1f)
                     )
@@ -104,16 +108,20 @@ fun AdminDashboardScreen(
                     AdminActionCard(
                         icon = Icons.Default.Build,
                         title = "宠物管理",
-                        subtitle = "18 条",
+                        subtitle = "${summary?.availablePetCount ?: 0} 条待领养",
                         modifier = Modifier.weight(1f),
                         onClick = {}
                     )
                     AdminActionCard(
                         icon = Icons.Default.CheckCircle,
                         title = "领养审核",
-                        subtitle = "6 条待处理",
+                        subtitle = "${summary?.pendingApplicationCount ?: 0} 条待处理",
                         modifier = Modifier.weight(1f),
-                        onClick = onReviewClick
+                        onClick = {
+                            pendingApplications.firstOrNull()?.let {
+                                onReviewClick(it.id)
+                            }
+                        }
                     )
                 }
             }
@@ -122,14 +130,14 @@ fun AdminDashboardScreen(
                     AdminActionCard(
                         icon = Icons.Default.Notifications,
                         title = "公告发布",
-                        subtitle = "2 条草稿",
+                        subtitle = "公告管理",
                         modifier = Modifier.weight(1f),
                         onClick = {}
                     )
                     AdminActionCard(
                         icon = Icons.Default.Email,
                         title = "咨询回复",
-                        subtitle = "3 条待回复",
+                        subtitle = "${summary?.pendingConsultationCount ?: 0} 条待回复",
                         modifier = Modifier.weight(1f),
                         onClick = {}
                     )
@@ -148,29 +156,29 @@ fun AdminDashboardScreen(
                         .background(SymSurface, RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp)
                 ) {
-                    ReviewRequestRow(
-                        avatarText = "林",
-                        title = "林晓申请领养“团子”",
-                        subtitle = "材料完整 · 10 分钟前",
-                        tag = "审核",
-                        onClick = onReviewClick
-                    )
-                    HorizontalDivider(color = SymBorder)
-                    ReviewRequestRow(
-                        avatarText = "周",
-                        title = "周宁咨询领养回访流程",
-                        subtitle = "公开咨询 · 32 分钟前",
-                        tag = "回复",
-                        onClick = {}
-                    )
-                    HorizontalDivider(color = SymBorder)
-                    ReviewRequestRow(
-                        avatarText = "新",
-                        title = "“冬季照护”公告待发布",
-                        subtitle = "草稿 · 今天 09:20",
-                        tag = "发布",
-                        onClick = {}
-                    )
+                    if (pendingApplications.isEmpty()) {
+                        Text(
+                            text = "暂无待处理申请",
+                            modifier = Modifier.padding(vertical = 18.dp),
+                            color = SymTextSecondary,
+                            fontSize = 11.sp
+                        )
+                    } else {
+                        pendingApplications.take(3).forEachIndexed { index, application ->
+                            if (index > 0) {
+                                HorizontalDivider(color = SymBorder)
+                            }
+                            ReviewRequestRow(
+                                avatarText = application.applicant.nickname.firstOrNull()
+                                    ?.toString()
+                                    ?: "用",
+                                title = "${application.applicant.nickname}申请领养“${application.pet.name}”",
+                                subtitle = "待审核 · ${application.createdAt.displayDateTime()}",
+                                tag = "审核",
+                                onClick = { onReviewClick(application.id) }
+                            )
+                        }
+                    }
                 }
             }
         }
