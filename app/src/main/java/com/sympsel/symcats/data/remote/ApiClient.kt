@@ -6,6 +6,9 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
+/**
+ * 调用后端的各类接口
+ */
 object ApiClient {
     @Volatile
     private var sessionManager: SessionManager? = null

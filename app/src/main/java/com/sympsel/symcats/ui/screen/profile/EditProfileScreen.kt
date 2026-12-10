@@ -34,6 +34,7 @@ import com.sympsel.symcats.model.enums.UserGender
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymError
 import com.sympsel.symcats.ui.theme.SymInk
@@ -113,7 +114,8 @@ fun EditProfileScreen(
                     onValueChange = { nickname = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp)
+                        .trackKeyboardInputBounds(),
                     label = { Text("昵称") },
                     placeholder = { Text("1-30 个字符") },
                     enabled = !isSaving,
@@ -128,7 +130,8 @@ fun EditProfileScreen(
                     onValueChange = { phone = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp)
+                        .trackKeyboardInputBounds(),
                     label = { Text("手机号") },
                     placeholder = { Text("选填") },
                     enabled = !isSaving,
@@ -144,7 +147,8 @@ fun EditProfileScreen(
                     onValueChange = { email = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp)
+                        .trackKeyboardInputBounds(),
                     label = { Text("邮箱") },
                     placeholder = { Text("选填") },
                     enabled = !isSaving,
@@ -179,7 +183,8 @@ fun EditProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 14.dp, bottom = 8.dp)
-                        .heightIn(min = 112.dp),
+                        .heightIn(min = 112.dp)
+                        .trackKeyboardInputBounds(),
                     label = { Text("个人简介") },
                     placeholder = { Text("最多 255 个字符") },
                     enabled = !isSaving,

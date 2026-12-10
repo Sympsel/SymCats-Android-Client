@@ -19,18 +19,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +45,7 @@ import com.sympsel.symcats.ui.component.PetPortrait
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymStatusPill
+import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
 import com.sympsel.symcats.model.enums.PetPublishStatus
@@ -59,10 +64,14 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 fun PetListScreen(
     pets: List<Pet>,
     categories: List<PetCategory>,
-    onPetClick: (Pet) -> Unit
+    onPetClick: (Pet) -> Unit,
+    autoFocusSearch: Boolean = false,
+    onAutoFocusHandled: () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
+    val searchFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
     val selectedCategoryId = categories.firstOrNull { it.name == selectedCategory }?.id
     val filteredPets = pets.filter { pet ->
@@ -72,6 +81,14 @@ fun PetListScreen(
                     pet.name.contains(query, ignoreCase = true) ||
                     pet.displayBreed.contains(query, ignoreCase = true)
                 )
+    }
+
+    LaunchedEffect(autoFocusSearch) {
+        if (autoFocusSearch) {
+            searchFocusRequester.requestFocus()
+            keyboardController?.show()
+            onAutoFocusHandled()
+        }
     }
 
     Column(
@@ -96,7 +113,10 @@ fun PetListScreen(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .trackKeyboardInputBounds()
+                .focusRequester(searchFocusRequester),
             placeholder = { Text("搜索名称或品种") },
             leadingIcon = {
                 Icon(

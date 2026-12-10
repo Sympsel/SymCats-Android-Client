@@ -10,6 +10,10 @@ import com.sympsel.symcats.model.RegisterResponse
 import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 
+/**
+ * 认证仓库
+ * - 发起 Http 请求
+ */
 class AuthRepository(
     private val authApi: AuthApi = ApiClient.authApi
 ) {

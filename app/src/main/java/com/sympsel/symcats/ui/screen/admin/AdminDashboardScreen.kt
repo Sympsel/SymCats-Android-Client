@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -55,7 +56,12 @@ fun AdminDashboardScreen(
     summary: AdminDashboardSummary?,
     pendingApplications: List<AdoptionApplication>,
     onBack: () -> Unit,
-    onReviewClick: (String) -> Unit
+    onReviewClick: (String) -> Unit,
+    onReviewListClick: () -> Unit,
+    onPetManagementClick: () -> Unit,
+    onAnnouncementManagementClick: () -> Unit,
+    onConsultationManagementClick: () -> Unit,
+    onUserManagementClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -110,18 +116,14 @@ fun AdminDashboardScreen(
                         title = "宠物管理",
                         subtitle = "${summary?.availablePetCount ?: 0} 条待领养",
                         modifier = Modifier.weight(1f),
-                        onClick = {}
+                        onClick = onPetManagementClick
                     )
                     AdminActionCard(
                         icon = Icons.Default.CheckCircle,
                         title = "领养审核",
                         subtitle = "${summary?.pendingApplicationCount ?: 0} 条待处理",
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            pendingApplications.firstOrNull()?.let {
-                                onReviewClick(it.id)
-                            }
-                        }
+                        onClick = onReviewListClick
                     )
                 }
             }
@@ -132,16 +134,25 @@ fun AdminDashboardScreen(
                         title = "公告发布",
                         subtitle = "公告管理",
                         modifier = Modifier.weight(1f),
-                        onClick = {}
+                        onClick = onAnnouncementManagementClick
                     )
                     AdminActionCard(
                         icon = Icons.Default.Email,
                         title = "咨询回复",
                         subtitle = "${summary?.pendingConsultationCount ?: 0} 条待回复",
                         modifier = Modifier.weight(1f),
-                        onClick = {}
+                        onClick = onConsultationManagementClick
                     )
                 }
+            }
+            item {
+                AdminActionCard(
+                    icon = Icons.Default.Person,
+                    title = "用户管理",
+                    subtitle = "${summary?.activeUserCount ?: 0} 个活跃账号",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onUserManagementClick
+                )
             }
             item {
                 SymSectionHeader(

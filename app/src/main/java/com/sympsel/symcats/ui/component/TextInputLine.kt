@@ -36,7 +36,8 @@ fun TextInputLine(
         isError = errorMessage != null,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 14.dp, start = 20.dp, end = 20.dp),
+            .padding(top = 14.dp, bottom = 14.dp, start = 20.dp, end = 20.dp)
+            .trackKeyboardInputBounds(),
         label = { Text(label) },
         placeholder = { Text(placeholder) },
         supportingText = if (errorMessage != null) {

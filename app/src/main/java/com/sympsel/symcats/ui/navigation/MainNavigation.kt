@@ -35,7 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
 import com.sympsel.symcats.model.enums.UserRole
+import com.sympsel.symcats.ui.screen.admin.AdminAnnouncementManagementScreen
+import com.sympsel.symcats.ui.screen.admin.AdminConsultationManagementScreen
 import com.sympsel.symcats.ui.screen.admin.AdminDashboardScreen
+import com.sympsel.symcats.ui.screen.admin.AdminPetManagementScreen
+import com.sympsel.symcats.ui.screen.admin.AdminReviewListScreen
+import com.sympsel.symcats.ui.screen.admin.AdminUserManagementScreen
 import com.sympsel.symcats.ui.screen.admin.ReviewDetailScreen
 import com.sympsel.symcats.ui.screen.adoption.AdoptionFormScreen
 import com.sympsel.symcats.ui.screen.adoption.ApplicationsScreen
@@ -78,6 +83,12 @@ private enum class OverlayScreen {
     CONSULTATION_LIST,
     CONSULTATION,
     ADMIN_DASHBOARD,
+    ADMIN_REVIEW_LIST,
+    ADMIN_PET_MANAGEMENT,
+    ADMIN_ANNOUNCEMENT_MANAGEMENT,
+    ADMIN_CONSULTATION_MANAGEMENT,
+    ADMIN_CONSULTATION_DETAIL,
+    ADMIN_USER_MANAGEMENT,
     REVIEW_DETAIL,
     PROFILE_EDIT,
     ACCOUNT_SECURITY,
@@ -111,6 +122,9 @@ fun MainScreenWithBottomNav(
     var selectedConsultationId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
+    var autoFocusPetSearch by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     val selectedTab = MainTab.valueOf(selectedTabName)
     val overlay = overlayName?.let(OverlayScreen::valueOf)
@@ -120,12 +134,17 @@ fun MainScreenWithBottomNav(
     val selectedApplication =
         (uiState.pendingApplications + uiState.applications)
             .firstOrNull { it.id == selectedApplicationId }
-    val activeConsultation =
+    val activeConsultation = if (overlay == OverlayScreen.ADMIN_CONSULTATION_DETAIL) {
+        uiState.adminConsultations.firstOrNull {
+            it.id == selectedConsultationId
+        }
+    } else {
         uiState.consultations.firstOrNull { it.id == selectedConsultationId }
             ?: uiState.consultations.firstOrNull {
                 it.status != ConsultStatus.CLOSED
             }
             ?: uiState.consultations.firstOrNull()
+    }
 
     LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
         val message = uiState.errorMessage ?: uiState.successMessage
@@ -145,7 +164,16 @@ fun MainScreenWithBottomNav(
             OverlayScreen.CONSULTATION_LIST,
             OverlayScreen.CONSULTATION -> viewModel.refreshConsultations()
             OverlayScreen.ADMIN_DASHBOARD,
+            OverlayScreen.ADMIN_REVIEW_LIST,
             OverlayScreen.REVIEW_DETAIL -> viewModel.refreshAdmin()
+            OverlayScreen.ADMIN_PET_MANAGEMENT -> viewModel.refreshAdminPets()
+            OverlayScreen.ADMIN_ANNOUNCEMENT_MANAGEMENT ->
+                viewModel.refreshAdminAnnouncements()
+            OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT,
+            OverlayScreen.ADMIN_CONSULTATION_DETAIL ->
+                viewModel.refreshAdminConsultations()
+            OverlayScreen.ADMIN_USER_MANAGEMENT ->
+                viewModel.refreshAdminUsers()
             else -> Unit
         }
     }
@@ -160,8 +188,21 @@ fun MainScreenWithBottomNav(
         when (overlay) {
             OverlayScreen.ADOPTION_FORM ->
                 overlayName = OverlayScreen.PET_DETAIL.name
-            OverlayScreen.REVIEW_DETAIL ->
+            OverlayScreen.REVIEW_DETAIL -> {
+                selectedApplicationId = null
+                overlayName = OverlayScreen.ADMIN_REVIEW_LIST.name
+            }
+            OverlayScreen.ADMIN_REVIEW_LIST,
+            OverlayScreen.ADMIN_PET_MANAGEMENT,
+            OverlayScreen.ADMIN_ANNOUNCEMENT_MANAGEMENT,
+            OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT,
+            OverlayScreen.ADMIN_USER_MANAGEMENT ->
                 overlayName = OverlayScreen.ADMIN_DASHBOARD.name
+            OverlayScreen.ADMIN_CONSULTATION_DETAIL -> {
+                selectedConsultationId = null
+                overlayName =
+                    OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT.name
+            }
             OverlayScreen.CONSULTATION -> {
                 if (selectedConsultationId == null) {
                     overlayName = null
@@ -186,7 +227,10 @@ fun MainScreenWithBottomNav(
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
-                            onClick = { selectedTabName = tab.name },
+                            onClick = {
+                                autoFocusPetSearch = false
+                                selectedTabName = tab.name
+                            },
                             icon = {
                                 Icon(
                                     imageVector = tab.icon,
@@ -310,8 +354,129 @@ fun MainScreenWithBottomNav(
                         onReviewClick = { applicationId ->
                             selectedApplicationId = applicationId
                             overlayName = OverlayScreen.REVIEW_DETAIL.name
+                        },
+                        onReviewListClick = {
+                            overlayName =
+                                OverlayScreen.ADMIN_REVIEW_LIST.name
+                        },
+                        onPetManagementClick = {
+                            overlayName =
+                                OverlayScreen.ADMIN_PET_MANAGEMENT.name
+                        },
+                        onAnnouncementManagementClick = {
+                            overlayName =
+                                OverlayScreen.ADMIN_ANNOUNCEMENT_MANAGEMENT.name
+                        },
+                        onConsultationManagementClick = {
+                            overlayName =
+                                OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT.name
+                        },
+                        onUserManagementClick = {
+                            overlayName =
+                                OverlayScreen.ADMIN_USER_MANAGEMENT.name
                         }
                     )
+
+                    OverlayScreen.ADMIN_REVIEW_LIST ->
+                        AdminReviewListScreen(
+                            applications = uiState.pendingApplications,
+                            isLoading = uiState.isLoading,
+                            onBack = {
+                                overlayName =
+                                    OverlayScreen.ADMIN_DASHBOARD.name
+                            },
+                            onApplicationClick = { applicationId ->
+                                selectedApplicationId = applicationId
+                                overlayName =
+                                    OverlayScreen.REVIEW_DETAIL.name
+                            }
+                        )
+
+                    OverlayScreen.ADMIN_PET_MANAGEMENT ->
+                        AdminPetManagementScreen(
+                            pets = uiState.adminPets,
+                            categories = uiState.categories,
+                            isLoading = uiState.isLoading,
+                            isSubmitting = uiState.isSubmitting,
+                            onBack = {
+                                overlayName =
+                                    OverlayScreen.ADMIN_DASHBOARD.name
+                            },
+                            onCreatePet = viewModel::createAdminPet,
+                            onStatusChange = viewModel::updateAdminPetStatus
+                        )
+
+                    OverlayScreen.ADMIN_ANNOUNCEMENT_MANAGEMENT ->
+                        AdminAnnouncementManagementScreen(
+                            announcements = uiState.adminAnnouncements,
+                            isLoading = uiState.isLoading,
+                            isSubmitting = uiState.isSubmitting,
+                            onBack = {
+                                overlayName =
+                                    OverlayScreen.ADMIN_DASHBOARD.name
+                            },
+                            onCreateAnnouncement =
+                                viewModel::createAdminAnnouncement,
+                            onStatusChange =
+                                viewModel::updateAdminAnnouncementStatus
+                        )
+
+                    OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT ->
+                        AdminConsultationManagementScreen(
+                            consultations = uiState.adminConsultations,
+                            isLoading = uiState.isLoading,
+                            onBack = {
+                                overlayName =
+                                    OverlayScreen.ADMIN_DASHBOARD.name
+                            },
+                            onConsultationClick = { consultationId ->
+                                selectedConsultationId = consultationId
+                                overlayName =
+                                    OverlayScreen.ADMIN_CONSULTATION_DETAIL.name
+                            }
+                        )
+
+                    OverlayScreen.ADMIN_CONSULTATION_DETAIL ->
+                        ConsultationScreen(
+                            consultation = activeConsultation,
+                            isSending = uiState.isSubmitting,
+                            onBack = {
+                                selectedConsultationId = null
+                                overlayName =
+                                    OverlayScreen.ADMIN_CONSULTATION_MANAGEMENT.name
+                            },
+                            onSendReply = { content ->
+                                activeConsultation?.let { consultation ->
+                                    viewModel.sendAdminConsultationReply(
+                                        consultationId = consultation.id,
+                                        content = content,
+                                        onSuccess = {}
+                                    )
+                                }
+                            },
+                            onClose = {
+                                activeConsultation?.let { consultation ->
+                                    viewModel.closeAdminConsultation(
+                                        consultationId = consultation.id,
+                                        onSuccess = {}
+                                    )
+                                }
+                            }
+                        )
+
+                    OverlayScreen.ADMIN_USER_MANAGEMENT ->
+                        AdminUserManagementScreen(
+                            users = uiState.adminUsers,
+                            currentUserId = uiState.currentUser?.id,
+                            isLoading = uiState.isLoading,
+                            isSubmitting = uiState.isSubmitting,
+                            onBack = {
+                                overlayName =
+                                    OverlayScreen.ADMIN_DASHBOARD.name
+                            },
+                            onStatusChange =
+                                viewModel::updateAdminUserStatus
+                        )
 
                     OverlayScreen.REVIEW_DETAIL -> {
                         val application = selectedApplication
@@ -325,7 +490,9 @@ fun MainScreenWithBottomNav(
                                 application = application,
                                 pet = pet,
                                 onBack = {
-                                    overlayName = OverlayScreen.ADMIN_DASHBOARD.name
+                                    selectedApplicationId = null
+                                    overlayName =
+                                        OverlayScreen.ADMIN_REVIEW_LIST.name
                                 },
                                 onApprove = {
                                     viewModel.reviewApplication(
@@ -334,7 +501,7 @@ fun MainScreenWithBottomNav(
                                         reviewRemark = null
                                     ) {
                                         overlayName =
-                                            OverlayScreen.ADMIN_DASHBOARD.name
+                                            OverlayScreen.ADMIN_REVIEW_LIST.name
                                         selectedApplicationId = null
                                     }
                                 },
@@ -345,7 +512,7 @@ fun MainScreenWithBottomNav(
                                         reviewRemark = "不符合领养条件"
                                     ) {
                                         overlayName =
-                                            OverlayScreen.ADMIN_DASHBOARD.name
+                                            OverlayScreen.ADMIN_REVIEW_LIST.name
                                         selectedApplicationId = null
                                     }
                                 }
@@ -411,7 +578,11 @@ fun MainScreenWithBottomNav(
                                 overlayName = OverlayScreen.PET_DETAIL.name
                             },
                             onSearchClick = {
+                                autoFocusPetSearch = true
                                 selectedTabName = MainTab.PETS.name
+                            },
+                            onNotificationsClick = {
+                                selectedTabName = MainTab.ANNOUNCEMENTS.name
                             }
                         )
 
@@ -421,6 +592,10 @@ fun MainScreenWithBottomNav(
                             onPetClick = { pet ->
                                 selectedPetId = pet.id
                                 overlayName = OverlayScreen.PET_DETAIL.name
+                            },
+                            autoFocusSearch = autoFocusPetSearch,
+                            onAutoFocusHandled = {
+                                autoFocusPetSearch = false
                             }
                         )
 

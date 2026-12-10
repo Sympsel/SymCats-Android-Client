@@ -66,7 +66,8 @@ fun HomeScreen(
     categories: List<PetCategory>,
     announcements: List<Announcement>,
     onPetClick: (Pet) -> Unit,
-    onSearchClick: () -> Unit
+    onSearchClick: () -> Unit,
+    onNotificationsClick: () -> Unit
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
     val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
@@ -78,6 +79,9 @@ fun HomeScreen(
         }
     }
     val featuredPet = visiblePets.firstOrNull()
+    /**
+     * 第一个通知，如果有置顶，是置顶通知，
+     */
     val notice = announcements.firstOrNull()
 
     LazyColumn(
@@ -105,7 +109,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "今天也有 ${pets.size} 位伙伴在等待",
+                        text = "今天有 ${pets.size} 位伙伴在等待",
                         color = SymTextSecondary,
                         fontSize = 12.sp
                     )
@@ -114,7 +118,8 @@ fun HomeScreen(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(SymSurface),
+                        .background(SymSurface)
+                        .clickable(onClick = onNotificationsClick),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -207,53 +212,56 @@ fun HomeScreen(
             }
         }
 
-        item {
-            SymSectionHeader(
-                title = "平台动态",
-                actionText = "更多公告"
-            )
-        }
 
+        // 底部平台动态，如果置顶通知存在才显示
         if (notice != null) {
             item {
+                SymSectionHeader(
+                    title = "平台动态",
+                    actionText = "更多公告"
+                )
+            }
+            item {
                 Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SymMintSoft)
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .background(SymPrimary.copy(alpha = 0.14f), CircleShape),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SymMintSoft)
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = null,
-                        tint = SymPrimary,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = notice.title,
-                        color = SymInk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = notice.summary.orEmpty(),
-                        color = SymTextSecondary,
-                        fontSize = 11.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(SymPrimary.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = null,
+                            tint = SymPrimary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f).clickable(
+                         onClick = onNotificationsClick
+                    )) {
+                        Text(
+                            text = notice.title,
+                            color = SymInk,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = notice.summary.orEmpty(),
+                            color = SymTextSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

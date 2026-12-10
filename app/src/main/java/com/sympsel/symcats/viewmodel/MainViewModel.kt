@@ -12,6 +12,8 @@ import com.sympsel.symcats.model.AdoptionApplication
 import com.sympsel.symcats.model.Announcement
 import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
+import com.sympsel.symcats.model.CreateAnnouncementRequest
+import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.LoginUser
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
@@ -19,6 +21,10 @@ import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
 import com.sympsel.symcats.model.UserProfileUpdateRequest
 import com.sympsel.symcats.model.enums.AdoptionStatus
+import com.sympsel.symcats.model.enums.AnnouncementStatus
+import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.PetPublishStatus
+import com.sympsel.symcats.model.enums.UserStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +46,10 @@ data class MainUiState(
     val overview: UserOverview? = null,
     val dashboard: AdminDashboardSummary? = null,
     val pendingApplications: List<AdoptionApplication> = emptyList(),
+    val adminPets: List<Pet> = emptyList(),
+    val adminAnnouncements: List<Announcement> = emptyList(),
+    val adminConsultations: List<Consultation> = emptyList(),
+    val adminUsers: List<User> = emptyList(),
     val notificationPreferences: NotificationPreferences =
         NotificationPreferences(),
     val isLoading: Boolean = false,
@@ -195,6 +205,320 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ?: applications.exceptionOrNull()?.message
                 )
             }
+        }
+    }
+
+    fun refreshAdminPets() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.getAdminPets()
+            _uiState.update {
+                it.copy(
+                    adminPets = result.getOrNull() ?: it.adminPets,
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+    }
+
+    fun refreshAdminAnnouncements() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.getAdminAnnouncements()
+            _uiState.update {
+                it.copy(
+                    adminAnnouncements =
+                        result.getOrNull() ?: it.adminAnnouncements,
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+    }
+
+    fun refreshAdminConsultations() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.getAdminConsultations()
+            _uiState.update {
+                it.copy(
+                    adminConsultations =
+                        result.getOrNull() ?: it.adminConsultations,
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+    }
+
+    fun refreshAdminUsers() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.getAdminUsers()
+            _uiState.update {
+                it.copy(
+                    adminUsers = result.getOrNull() ?: it.adminUsers,
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+    }
+
+    fun updateAdminPetStatus(
+        petId: String,
+        status: PetPublishStatus
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updatePetStatus(petId, status)
+                .onSuccess { updatedPet ->
+                    val summary = repository.getAdminSummary().getOrNull()
+                    _uiState.update { current ->
+                        val adminPets = current.adminPets.map { pet ->
+                            if (pet.id == updatedPet.id) updatedPet else pet
+                        }
+                        val publicPets =
+                            if (updatedPet.status == PetPublishStatus.AVAILABLE) {
+                                current.pets.filterNot {
+                                    it.id == updatedPet.id
+                                } + updatedPet
+                            } else {
+                                current.pets.filterNot {
+                                    it.id == updatedPet.id
+                                }
+                            }
+                        current.copy(
+                            adminPets = adminPets,
+                            pets = publicPets,
+                            dashboard = summary ?: current.dashboard,
+                            isSubmitting = false,
+                            successMessage =
+                                "${updatedPet.name}状态已更新为${status.label}"
+                        )
+                    }
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun createAdminPet(
+        request: CreatePetRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.createPet(request)
+                .onSuccess { pet ->
+                    val summary = repository.getAdminSummary().getOrNull()
+                    _uiState.update { current ->
+                        current.copy(
+                            adminPets = listOf(pet) + current.adminPets,
+                            pets = if (pet.status == PetPublishStatus.AVAILABLE) {
+                                listOf(pet) + current.pets
+                            } else {
+                                current.pets
+                            },
+                            dashboard = summary ?: current.dashboard,
+                            isSubmitting = false,
+                            successMessage = "宠物信息已创建"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun createAdminAnnouncement(
+        request: CreateAnnouncementRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.createAnnouncement(request)
+                .onSuccess { announcement ->
+                    _uiState.update { current ->
+                        val visibleAnnouncements =
+                            if (announcement.status ==
+                                AnnouncementStatus.PUBLISHED
+                            ) {
+                                (
+                                    listOf(announcement) +
+                                        current.announcements
+                                ).sortedWith(
+                                    compareByDescending<Announcement> { it.pinned }
+                                        .thenByDescending {
+                                            it.publishedAt ?: it.createdAt.orEmpty()
+                                        }
+                                )
+                            } else {
+                                current.announcements
+                            }
+                        current.copy(
+                            adminAnnouncements =
+                                listOf(announcement) + current.adminAnnouncements,
+                            announcements = visibleAnnouncements,
+                            isSubmitting = false,
+                            successMessage =
+                                if (announcement.status ==
+                                    AnnouncementStatus.PUBLISHED
+                                ) {
+                                    "公告已发布"
+                                } else {
+                                    "公告草稿已保存"
+                                }
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun updateAdminAnnouncementStatus(
+        announcementId: String,
+        status: AnnouncementStatus
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updateAnnouncementStatus(announcementId, status)
+                .onSuccess { updatedAnnouncement ->
+                    _uiState.update { current ->
+                        val adminAnnouncements = current.adminAnnouncements.map {
+                            if (it.id == updatedAnnouncement.id) {
+                                updatedAnnouncement
+                            } else {
+                                it
+                            }
+                        }
+                        val visibleAnnouncements =
+                            if (status == AnnouncementStatus.PUBLISHED) {
+                                (
+                                    current.announcements.filterNot {
+                                        it.id == updatedAnnouncement.id
+                                    } + updatedAnnouncement
+                                ).sortedWith(
+                                    compareByDescending<Announcement> { it.pinned }
+                                        .thenByDescending {
+                                            it.publishedAt ?: it.createdAt.orEmpty()
+                                        }
+                                )
+                            } else {
+                                current.announcements.filterNot {
+                                    it.id == updatedAnnouncement.id
+                                }
+                            }
+                        current.copy(
+                            adminAnnouncements = adminAnnouncements,
+                            announcements = visibleAnnouncements,
+                            isSubmitting = false,
+                            successMessage =
+                                if (status == AnnouncementStatus.PUBLISHED) {
+                                    "公告已发布"
+                                } else {
+                                    "公告已下线"
+                                }
+                        )
+                    }
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun sendAdminConsultationReply(
+        consultationId: String,
+        content: String,
+        onSuccess: () -> Unit
+    ) {
+        if (content.isBlank() || _uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.addAdminConsultationReply(consultationId, content.trim())
+                .onSuccess {
+                    val consultations =
+                        repository.getAdminConsultations().getOrNull()
+                    val summary = repository.getAdminSummary().getOrNull()
+                    _uiState.update {
+                        it.copy(
+                            adminConsultations =
+                                consultations ?: it.adminConsultations,
+                            dashboard = summary ?: it.dashboard,
+                            isSubmitting = false,
+                            successMessage = "管理员回复已发送"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun closeAdminConsultation(
+        consultationId: String,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updateConsultationStatus(
+                consultationId = consultationId,
+                status = ConsultStatus.CLOSED
+            ).onSuccess { updatedConsultation ->
+                val summary = repository.getAdminSummary().getOrNull()
+                _uiState.update {
+                    it.copy(
+                        adminConsultations = it.adminConsultations.map {
+                            consultation ->
+                            if (consultation.id == updatedConsultation.id) {
+                                updatedConsultation
+                            } else {
+                                consultation
+                            }
+                        },
+                        dashboard = summary ?: it.dashboard,
+                        isSubmitting = false,
+                        successMessage = "咨询已关闭"
+                    )
+                }
+                onSuccess()
+            }.onFailure(::showSubmitError)
+        }
+    }
+
+    fun updateAdminUserStatus(
+        userId: String,
+        status: UserStatus
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updateUserStatus(userId, status)
+                .onSuccess { updatedUser ->
+                    val summary = repository.getAdminSummary().getOrNull()
+                    _uiState.update {
+                        it.copy(
+                            adminUsers = it.adminUsers.map { user ->
+                                if (user.id == updatedUser.id) updatedUser else user
+                            },
+                            dashboard = summary ?: it.dashboard,
+                            isSubmitting = false,
+                            successMessage = if (
+                                status == UserStatus.ACTIVE
+                            ) {
+                                "${updatedUser.nickname}账号已启用"
+                            } else {
+                                "${updatedUser.nickname}账号已禁用"
+                            }
+                        )
+                    }
+                }
+                .onFailure(::showSubmitError)
         }
     }
 
@@ -384,6 +708,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun showError(error: Throwable) {
         _uiState.update { it.copy(errorMessage = error.message ?: "请求失败") }
+    }
+
+    private fun showSubmitError(error: Throwable) {
+        _uiState.update {
+            it.copy(
+                isSubmitting = false,
+                errorMessage = error.message ?: "操作失败"
+            )
+        }
     }
 
     private fun resolveCurrentUser(

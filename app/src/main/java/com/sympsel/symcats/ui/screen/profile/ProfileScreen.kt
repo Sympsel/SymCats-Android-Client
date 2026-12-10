@@ -327,7 +327,7 @@ fun ProfileScreen(
             },
             text = {
                 Text(
-                    text = "退出后需要重新输入账号和密码。",
+                    text = "退出后需要重新登录。",
                     color = SymTextSecondary,
                     fontSize = 13.sp
                 )

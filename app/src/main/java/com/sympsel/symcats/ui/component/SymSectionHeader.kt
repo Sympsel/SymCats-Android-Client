@@ -18,7 +18,7 @@ import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymPrimary
 
 /**
- *
+ * 标签分类的小标题
  */
 @Composable
 fun SymSectionHeader(

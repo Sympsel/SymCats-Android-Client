@@ -42,6 +42,7 @@ import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.enums.HousingType
@@ -55,6 +56,9 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 收养信息表单
+ */
 @Composable
 fun AdoptionFormScreen(
     pet: Pet,
@@ -130,7 +134,9 @@ fun AdoptionFormScreen(
             OutlinedTextField(
                 value = contactPhone,
                 onValueChange = { contactPhone = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .trackKeyboardInputBounds(),
                 singleLine = true,
                 shape = RoundedCornerShape(7.dp),
                 keyboardOptions = KeyboardOptions(
@@ -170,7 +176,8 @@ fun AdoptionFormScreen(
                 onValueChange = { carePlan = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 112.dp),
+                    .heightIn(min = 112.dp)
+                    .trackKeyboardInputBounds(),
                 shape = RoundedCornerShape(7.dp),
                 minLines = 4
             )

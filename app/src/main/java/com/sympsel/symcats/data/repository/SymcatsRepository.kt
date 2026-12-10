@@ -12,20 +12,29 @@ import com.sympsel.symcats.data.remote.UserApi
 import com.sympsel.symcats.model.AdminDashboardSummary
 import com.sympsel.symcats.model.AdoptionApplication
 import com.sympsel.symcats.model.Announcement
+import com.sympsel.symcats.model.AnnouncementStatusUpdateRequest
 import com.sympsel.symcats.model.ApiResponse
 import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.ConsultationReply
+import com.sympsel.symcats.model.ConsultationStatusUpdateRequest
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
+import com.sympsel.symcats.model.CreateAnnouncementRequest
 import com.sympsel.symcats.model.CreateConsultationReplyRequest
+import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.model.PetStatusUpdateRequest
 import com.sympsel.symcats.model.PasswordUpdateRequest
 import com.sympsel.symcats.model.ReviewAdoptionApplicationRequest
 import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
 import com.sympsel.symcats.model.UserProfileUpdateRequest
+import com.sympsel.symcats.model.UserStatusUpdateRequest
 import com.sympsel.symcats.model.enums.AdoptionStatus
+import com.sympsel.symcats.model.enums.AnnouncementStatus
+import com.sympsel.symcats.model.enums.ConsultStatus
 import com.sympsel.symcats.model.enums.PetPublishStatus
+import com.sympsel.symcats.model.enums.UserStatus
 import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 
@@ -143,6 +152,128 @@ class SymcatsRepository(
     suspend fun getAdminSummary(): Result<AdminDashboardSummary> =
         apiRequest("加载后台统计") { dashboardApi.getSummary() }
 
+    suspend fun getAdminPets(): Result<List<Pet>> =
+        apiRequest("加载宠物管理数据") {
+            petApi.listAdminPets(
+                keyword = null,
+                categoryId = null,
+                gender = null,
+                healthStatus = null,
+                status = null,
+                page = 1,
+                size = 100,
+                sortBy = "createdAt",
+                sortOrder = "desc"
+            )
+        }.map { it.records }
+
+    suspend fun updatePetStatus(
+        petId: String,
+        status: PetPublishStatus
+    ): Result<Pet> =
+        apiRequest("更新宠物状态") {
+            petApi.updatePetStatus(
+                petId = petId,
+                request = PetStatusUpdateRequest(status)
+            )
+        }
+
+    suspend fun createPet(request: CreatePetRequest): Result<Pet> =
+        apiRequest("创建宠物") {
+            petApi.createPet(request)
+        }
+
+    suspend fun getAdminAnnouncements(): Result<List<Announcement>> =
+        apiRequest("加载公告管理数据") {
+            announcementApi.listAdminAnnouncements(
+                keyword = null,
+                status = null,
+                pinned = null,
+                page = 1,
+                size = 100,
+                sortBy = "createdAt",
+                sortOrder = "desc"
+            )
+        }.map { it.records }
+
+    suspend fun createAnnouncement(
+        request: CreateAnnouncementRequest
+    ): Result<Announcement> =
+        apiRequest("创建公告") {
+            announcementApi.createAnnouncement(request)
+        }
+
+    suspend fun updateAnnouncementStatus(
+        announcementId: String,
+        status: AnnouncementStatus
+    ): Result<Announcement> =
+        apiRequest("更新公告状态") {
+            announcementApi.updateAnnouncementStatus(
+                announcementId = announcementId,
+                request = AnnouncementStatusUpdateRequest(status)
+            )
+        }
+
+    suspend fun getAdminConsultations(): Result<List<Consultation>> =
+        apiRequest("加载咨询管理数据") {
+            consultationApi.listAllConsultations(
+                status = null,
+                visibility = null,
+                category = null,
+                keyword = null,
+                page = 1,
+                size = 100,
+                sortBy = "createdAt",
+                sortOrder = "desc"
+            )
+        }.map { it.records }
+
+    suspend fun addAdminConsultationReply(
+        consultationId: String,
+        content: String
+    ): Result<ConsultationReply> =
+        apiRequest("发送管理员回复") {
+            consultationApi.addAdminReply(
+                consultationId = consultationId,
+                request = CreateConsultationReplyRequest(content)
+            )
+        }
+
+    suspend fun updateConsultationStatus(
+        consultationId: String,
+        status: ConsultStatus
+    ): Result<Consultation> =
+        apiRequest("更新咨询状态") {
+            consultationApi.updateConsultationStatus(
+                consultationId = consultationId,
+                request = ConsultationStatusUpdateRequest(status)
+            )
+        }
+
+    suspend fun getAdminUsers(): Result<List<User>> =
+        apiRequest("加载用户管理数据") {
+            userApi.listUsers(
+                keyword = null,
+                role = null,
+                status = null,
+                page = 1,
+                size = 100,
+                sortBy = "createdAt",
+                sortOrder = "desc"
+            )
+        }.map { it.records }
+
+    suspend fun updateUserStatus(
+        userId: String,
+        status: UserStatus
+    ): Result<User> =
+        apiRequest("更新用户状态") {
+            userApi.updateUserStatus(
+                userId = userId,
+                request = UserStatusUpdateRequest(status)
+            )
+        }
+
     suspend fun getPendingApplications(): Result<List<AdoptionApplication>> =
         apiRequest("加载待审核申请") {
             adoptionApplicationApi.listAllApplications(
@@ -173,6 +304,12 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 请求的封装
+     *
+     * @param operation 操作的中文名称
+     * @param call 具体请求操作
+     */
     private suspend fun <T> apiRequest(
         operation: String,
         call: suspend () -> Response<ApiResponse<T>>

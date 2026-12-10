@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.enums.ConsultStatus
 import com.sympsel.symcats.model.enums.UserRole
@@ -68,7 +70,8 @@ fun ConsultationScreen(
     consultation: Consultation?,
     isSending: Boolean,
     onBack: () -> Unit,
-    onSendReply: (String) -> Unit
+    onSendReply: (String) -> Unit,
+    onClose: (() -> Unit)? = null
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     val messages = consultation?.let { item ->
@@ -104,10 +107,40 @@ fun ConsultationScreen(
             subtitle = consultation?.subject ?: "暂无咨询记录",
             onBack = onBack,
             trailing = {
-                SymStatusPill(
-                    text = consultation?.status?.label ?: ConsultStatus.PENDING.label,
-                    tone = StatusTone.PRIMARY
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SymStatusPill(
+                        text = consultation?.status?.label
+                            ?: ConsultStatus.PENDING.label,
+                        tone = when (consultation?.status) {
+                            ConsultStatus.PENDING -> StatusTone.WARM
+                            ConsultStatus.ANSWERED -> StatusTone.PRIMARY
+                            ConsultStatus.CLOSED -> StatusTone.NEUTRAL
+                            null -> StatusTone.PRIMARY
+                        }
+                    )
+                    if (
+                        onClose != null &&
+                        consultation?.status != ConsultStatus.CLOSED
+                    ) {
+                        IconButton(
+                            onClick = onClose,
+                            enabled = !isSending,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(SymMintSoft, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "关闭咨询",
+                                tint = SymPrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
             }
         )
         Column(
@@ -180,8 +213,19 @@ fun ConsultationScreen(
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("继续输入你的问题") },
+                enabled = consultation?.status != ConsultStatus.CLOSED,
+                modifier = Modifier
+                    .weight(1f)
+                    .trackKeyboardInputBounds(),
+                placeholder = {
+                    Text(
+                        if (consultation?.status == ConsultStatus.CLOSED) {
+                            "咨询已关闭"
+                        } else {
+                            "继续输入你的问题"
+                        }
+                    )
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(7.dp)
             )
@@ -191,11 +235,19 @@ fun ConsultationScreen(
                     onSendReply(draft.trim())
                     draft = ""
                 },
-                enabled = draft.isNotBlank() && consultation != null && !isSending,
+                enabled = draft.isNotBlank() &&
+                    consultation != null &&
+                    consultation.status != ConsultStatus.CLOSED &&
+                    !isSending,
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        if (draft.isNotBlank() && consultation != null && !isSending) {
+                        if (
+                            draft.isNotBlank() &&
+                            consultation != null &&
+                            consultation.status != ConsultStatus.CLOSED &&
+                            !isSending
+                        ) {
                             SymPrimary
                         } else {
                             SymBlueSoft
@@ -206,11 +258,17 @@ fun ConsultationScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Send,
                     contentDescription = "发送",
-                    tint = if (draft.isNotBlank() && consultation != null && !isSending) {
-                        Color.White
-                    } else {
-                        SymTextSecondary
-                    }
+                    tint =
+                        if (
+                            draft.isNotBlank() &&
+                            consultation != null &&
+                            consultation.status != ConsultStatus.CLOSED &&
+                            !isSending
+                        ) {
+                            Color.White
+                        } else {
+                            SymTextSecondary
+                        }
                 )
             }
         }

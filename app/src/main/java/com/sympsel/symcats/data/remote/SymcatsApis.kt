@@ -3,17 +3,21 @@ package com.sympsel.symcats.data.remote
 import com.sympsel.symcats.model.AdminDashboardSummary
 import com.sympsel.symcats.model.AdoptionApplication
 import com.sympsel.symcats.model.Announcement
+import com.sympsel.symcats.model.AnnouncementStatusUpdateRequest
 import com.sympsel.symcats.model.ApiResponse
 import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.ConsultationReply
 import com.sympsel.symcats.model.ConsultationStatusUpdateRequest
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
+import com.sympsel.symcats.model.CreateAnnouncementRequest
 import com.sympsel.symcats.model.CreateConsultationReplyRequest
 import com.sympsel.symcats.model.CreateConsultationRequest
+import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.PageResponse
 import com.sympsel.symcats.model.PasswordUpdateRequest
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.model.PetStatusUpdateRequest
 import com.sympsel.symcats.model.ReviewAdoptionApplicationRequest
 import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
@@ -53,6 +57,30 @@ interface PetApi {
     @GET("pets/{petId}")
     suspend fun getPublicPet(
         @Path("petId") petId: String
+    ): Response<ApiResponse<Pet>>
+
+    @GET("admin/pets")
+    suspend fun listAdminPets(
+        @Query("keyword") keyword: String?,
+        @Query("categoryId") categoryId: String?,
+        @Query("gender") gender: PetGender?,
+        @Query("healthStatus") healthStatus: PetHealthStatus?,
+        @Query("status") status: PetPublishStatus?,
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+        @Query("sortBy") sortBy: String,
+        @Query("sortOrder") sortOrder: String
+    ): Response<ApiResponse<PageResponse<Pet>>>
+
+    @PATCH("admin/pets/{petId}")
+    suspend fun updatePetStatus(
+        @Path("petId") petId: String,
+        @Body request: PetStatusUpdateRequest
+    ): Response<ApiResponse<Pet>>
+
+    @POST("admin/pets")
+    suspend fun createPet(
+        @Body request: CreatePetRequest
     ): Response<ApiResponse<Pet>>
 }
 
@@ -154,6 +182,28 @@ interface AnnouncementApi {
     @GET("announcements/{announcementId}")
     suspend fun getAnnouncement(
         @Path("announcementId") announcementId: String
+    ): Response<ApiResponse<Announcement>>
+
+    @GET("admin/announcements")
+    suspend fun listAdminAnnouncements(
+        @Query("keyword") keyword: String?,
+        @Query("status") status: String?,
+        @Query("pinned") pinned: Boolean?,
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+        @Query("sortBy") sortBy: String,
+        @Query("sortOrder") sortOrder: String
+    ): Response<ApiResponse<PageResponse<Announcement>>>
+
+    @POST("admin/announcements")
+    suspend fun createAnnouncement(
+        @Body request: CreateAnnouncementRequest
+    ): Response<ApiResponse<Announcement>>
+
+    @PATCH("admin/announcements/{announcementId}")
+    suspend fun updateAnnouncementStatus(
+        @Path("announcementId") announcementId: String,
+        @Body request: AnnouncementStatusUpdateRequest
     ): Response<ApiResponse<Announcement>>
 }
 

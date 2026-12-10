@@ -32,6 +32,7 @@ import com.sympsel.symcats.model.User
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymError
 import com.sympsel.symcats.ui.theme.SymInk
@@ -188,7 +189,8 @@ private fun PasswordField(
         onValueChange = onValueChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp)
+            .trackKeyboardInputBounds(),
         label = { Text(label) },
         enabled = enabled,
         singleLine = true,
