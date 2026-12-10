@@ -56,6 +56,9 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 管理员操作界面
+ */
 @Composable
 fun AdminAnnouncementManagementScreen(
     announcements: List<Announcement>,
