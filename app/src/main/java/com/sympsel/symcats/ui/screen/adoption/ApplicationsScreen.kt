@@ -1,6 +1,7 @@
 package com.sympsel.symcats.ui.screen.adoption
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,10 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
  * 展示当前用户的领养申请和处理进度。
  */
 @Composable
-fun ApplicationsScreen(applications: List<AdoptionApplication>) {
+fun ApplicationsScreen(
+    applications: List<AdoptionApplication>,
+    onApplicationClick: (String) -> Unit
+) {
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
     val filters = listOf("全部", "待审核", "已通过")
     val visibleApplications = when (selectedFilter) {
@@ -104,14 +108,22 @@ fun ApplicationsScreen(applications: List<AdoptionApplication>) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             items(visibleApplications) { application ->
-                ApplicationCard(application)
+                ApplicationCard(
+                    application = application,
+                    onClick = {
+                        onApplicationClick(application.id)
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ApplicationCard(application: AdoptionApplication) {
+private fun ApplicationCard(
+    application: AdoptionApplication,
+    onClick: () -> Unit
+) {
     val tone = when (application.status) {
         AdoptionStatus.PENDING -> StatusTone.WARM
         AdoptionStatus.APPROVED -> StatusTone.PRIMARY
@@ -124,6 +136,7 @@ private fun ApplicationCard(application: AdoptionApplication) {
         modifier = Modifier
             .fillMaxWidth()
             .background(SymSurface, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
         Row(

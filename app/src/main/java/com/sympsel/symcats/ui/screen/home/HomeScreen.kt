@@ -83,6 +83,7 @@ fun HomeScreen(
         }
     }
     val featuredPet = visiblePets.firstOrNull()
+
     /**
      * 第一个通知，如果有置顶，是置顶通知，
      */
@@ -215,7 +216,6 @@ fun HomeScreen(
                 }
             }
         }
-
 
         // 底部平台动态，如果置顶通知存在才显示
         if (notice != null) {
@@ -415,4 +415,3 @@ private fun MiniPetCard(
         }
     }
 }
-

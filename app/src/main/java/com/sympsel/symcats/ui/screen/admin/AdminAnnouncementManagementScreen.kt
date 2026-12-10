@@ -1,6 +1,9 @@
 package com.sympsel.symcats.ui.screen.admin
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,9 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,14 +40,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
 import com.sympsel.symcats.model.Announcement
 import com.sympsel.symcats.model.CreateAnnouncementRequest
 import com.sympsel.symcats.model.enums.AnnouncementStatus
+import com.sympsel.symcats.model.UpdateAnnouncementRequest
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
@@ -49,6 +59,7 @@ import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
 import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.ui.presentation.displayDateTime
+import com.sympsel.symcats.ui.presentation.resolveMediaUrl
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymMintSoft
@@ -64,15 +75,35 @@ fun AdminAnnouncementManagementScreen(
     announcements: List<Announcement>,
     isLoading: Boolean,
     isSubmitting: Boolean,
+    isUploadingImage: Boolean,
     onBack: () -> Unit,
+    onUploadImage: (Uri, onSuccess: (String) -> Unit) -> Unit,
     onCreateAnnouncement: (
         CreateAnnouncementRequest,
         onSuccess: () -> Unit
     ) -> Unit,
+    onUpdateAnnouncement: (
+        String,
+        UpdateAnnouncementRequest,
+        onSuccess: () -> Unit
+    ) -> Unit,
+    onDeleteAnnouncement: (String) -> Unit,
     onStatusChange: (String, AnnouncementStatus) -> Unit
 ) {
     var isEditorOpen by rememberSaveable { mutableStateOf(false) }
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
+    var editingAnnouncementId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    var deletingAnnouncementId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    val editingAnnouncement = announcements.firstOrNull {
+        it.id == editingAnnouncementId
+    }
+    val deletingAnnouncement = announcements.firstOrNull {
+        it.id == deletingAnnouncementId
+    }
     val visibleAnnouncements = when (selectedFilter) {
         "已发布" -> announcements.filter {
             it.status == AnnouncementStatus.PUBLISHED
@@ -86,20 +117,46 @@ fun AdminAnnouncementManagementScreen(
         else -> announcements
     }
 
-    BackHandler(enabled = isEditorOpen) {
+    BackHandler(enabled = isEditorOpen || editingAnnouncement != null) {
         isEditorOpen = false
+        editingAnnouncementId = null
+    }
+
+    if (editingAnnouncement != null) {
+        AnnouncementEditor(
+            initialAnnouncement = editingAnnouncement,
+            isSubmitting = isSubmitting,
+            isUploadingImage = isUploadingImage,
+            onBack = { editingAnnouncementId = null },
+            onUploadImage = onUploadImage,
+            onCreateAnnouncement = { _, _ -> },
+            onUpdateAnnouncement = { request, onSuccess ->
+                onUpdateAnnouncement(
+                    editingAnnouncement.id,
+                    request
+                ) {
+                    editingAnnouncementId = null
+                    onSuccess()
+                }
+            }
+        )
+        return
     }
 
     if (isEditorOpen) {
         AnnouncementEditor(
+            initialAnnouncement = null,
             isSubmitting = isSubmitting,
+            isUploadingImage = isUploadingImage,
             onBack = { isEditorOpen = false },
+            onUploadImage = onUploadImage,
             onCreateAnnouncement = { request, onSuccess ->
                 onCreateAnnouncement(request) {
                     isEditorOpen = false
                     onSuccess()
                 }
-            }
+            },
+            onUpdateAnnouncement = { _, _ -> }
         )
         return
     }
@@ -203,7 +260,13 @@ fun AdminAnnouncementManagementScreen(
                             AdminAnnouncementCard(
                                 announcement = announcement,
                                 isSubmitting = isSubmitting,
-                                onStatusChange = onStatusChange
+                                onStatusChange = onStatusChange,
+                                onEdit = {
+                                    editingAnnouncementId = announcement.id
+                                },
+                                onDelete = {
+                                    deletingAnnouncementId = announcement.id
+                                }
                             )
                         }
                     }
@@ -211,13 +274,56 @@ fun AdminAnnouncementManagementScreen(
             }
         }
     }
+
+    if (deletingAnnouncement != null) {
+        AlertDialog(
+            onDismissRequest = { deletingAnnouncementId = null },
+            title = {
+                Text(
+                    text = "删除公告",
+                    color = SymInk,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "确认删除“${deletingAnnouncement.title}”吗？",
+                    color = SymTextSecondary,
+                    fontSize = 12.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteAnnouncement(deletingAnnouncement.id)
+                        deletingAnnouncementId = null
+                    }
+                ) {
+                    Text(
+                        text = "确认删除",
+                        color = Color(0xFFA94F3E),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingAnnouncementId = null }) {
+                    Text("取消", color = SymTextSecondary)
+                }
+            },
+            containerColor = SymSurface,
+            shape = RoundedCornerShape(8.dp)
+        )
+    }
 }
 
 @Composable
 private fun AdminAnnouncementCard(
     announcement: Announcement,
     isSubmitting: Boolean,
-    onStatusChange: (String, AnnouncementStatus) -> Unit
+    onStatusChange: (String, AnnouncementStatus) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val tone = when (announcement.status) {
         AnnouncementStatus.PUBLISHED -> StatusTone.PRIMARY
@@ -284,20 +390,24 @@ private fun AdminAnnouncementCard(
                 color = SymTextSecondary,
                 fontSize = 9.sp
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(SymMintSoft)
-                    .clickable(enabled = !isSubmitting) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ActionChip(
+                    text = "编辑",
+                    enabled = !isSubmitting,
+                    onClick = onEdit
+                )
+                ActionChip(
+                    text = "删除",
+                    enabled = !isSubmitting,
+                    color = Color(0xFFA94F3E),
+                    onClick = onDelete
+                )
+                ActionChip(
+                    text = actionText,
+                    enabled = !isSubmitting,
+                    onClick = {
                         onStatusChange(announcement.id, nextStatus)
                     }
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = actionText,
-                    color = SymPrimary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -305,19 +415,72 @@ private fun AdminAnnouncementCard(
 }
 
 @Composable
+private fun ActionChip(
+    text: String,
+    enabled: Boolean,
+    color: Color = SymPrimary,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(SymMintSoft)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+    ) {
+        Text(
+            text = text,
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
 private fun AnnouncementEditor(
+    initialAnnouncement: Announcement?,
     isSubmitting: Boolean,
+    isUploadingImage: Boolean,
     onBack: () -> Unit,
+    onUploadImage: (Uri, onSuccess: (String) -> Unit) -> Unit,
     onCreateAnnouncement: (
         CreateAnnouncementRequest,
         onSuccess: () -> Unit
+    ) -> Unit,
+    onUpdateAnnouncement: (
+        UpdateAnnouncementRequest,
+        onSuccess: () -> Unit
     ) -> Unit
 ) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var summary by rememberSaveable { mutableStateOf("") }
-    var content by rememberSaveable { mutableStateOf("") }
-    var pinned by rememberSaveable { mutableStateOf(false) }
-    val canSubmit = title.isNotBlank() && content.isNotBlank() && !isSubmitting
+    var title by rememberSaveable(initialAnnouncement?.id) {
+        mutableStateOf(initialAnnouncement?.title.orEmpty())
+    }
+    var summary by rememberSaveable(initialAnnouncement?.id) {
+        mutableStateOf(initialAnnouncement?.summary.orEmpty())
+    }
+    var content by rememberSaveable(initialAnnouncement?.id) {
+        mutableStateOf(initialAnnouncement?.content.orEmpty())
+    }
+    var pinned by rememberSaveable(initialAnnouncement?.id) {
+        mutableStateOf(initialAnnouncement?.pinned ?: false)
+    }
+    var coverUrl by rememberSaveable(initialAnnouncement?.id) {
+        mutableStateOf(initialAnnouncement?.coverUrl)
+    }
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            onUploadImage(it) { uploadedUrl ->
+                coverUrl = uploadedUrl
+            }
+        }
+    }
+    val canSubmit = title.isNotBlank() &&
+        content.isNotBlank() &&
+        !isSubmitting &&
+        !isUploadingImage
 
     Column(
         modifier = Modifier
@@ -325,8 +488,12 @@ private fun AnnouncementEditor(
             .background(GlobalBackgroundColor)
     ) {
         SymTopBar(
-            title = "发布公告",
-            subtitle = "支持保存草稿或直接发布",
+            title = if (initialAnnouncement == null) "发布公告" else "编辑公告",
+            subtitle = if (initialAnnouncement == null) {
+                "支持保存草稿或直接发布"
+            } else {
+                "修改内容、封面和置顶状态"
+            },
             onBack = onBack
         )
         Column(
@@ -336,6 +503,84 @@ private fun AnnouncementEditor(
                 .imePadding()
                 .padding(horizontal = 18.dp)
         ) {
+            Text(
+                text = "公告封面（选填）",
+                color = SymInk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(SymMintSoft)
+                    .clickable(
+                        enabled = !isUploadingImage && !isSubmitting
+                    ) {
+                        imagePicker.launch("image/*")
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                val resolvedCoverUrl = resolveMediaUrl(coverUrl)
+                if (resolvedCoverUrl == null) {
+                    Text(
+                        text = "点击上传公告封面",
+                        color = SymTextSecondary,
+                        fontSize = 12.sp
+                    )
+                } else {
+                    SubcomposeAsyncImage(
+                        model = resolvedCoverUrl,
+                        contentDescription = "公告封面",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        loading = {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = SymPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        },
+                        error = {
+                            Text(
+                                text = "封面加载失败，点击重新上传",
+                                color = SymTextSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                    )
+                }
+                if (isUploadingImage) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.4f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+            }
+            if (coverUrl != null && !isUploadingImage) {
+                Text(
+                    text = "移除封面",
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .clickable { coverUrl = null }
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                    color = SymPrimary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
@@ -398,44 +643,67 @@ private fun AnnouncementEditor(
                 )
             }
             Spacer(modifier = Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            if (initialAnnouncement == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SymPrimaryButton(
+                        text = if (isSubmitting) "保存中..." else "保存草稿",
+                        onClick = {
+                            onCreateAnnouncement(
+                                CreateAnnouncementRequest(
+                                    title = title.trim(),
+                                    summary = summary.trim().takeIf {
+                                        it.isNotBlank()
+                                    },
+                                    content = content.trim(),
+                                    coverUrl = coverUrl,
+                                    pinned = pinned,
+                                    status = AnnouncementStatus.DRAFT
+                                )
+                            ) {}
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = canSubmit
+                    )
+                    SymPrimaryButton(
+                        text = if (isSubmitting) "发布中..." else "立即发布",
+                        onClick = {
+                            onCreateAnnouncement(
+                                CreateAnnouncementRequest(
+                                    title = title.trim(),
+                                    summary = summary.trim().takeIf {
+                                        it.isNotBlank()
+                                    },
+                                    content = content.trim(),
+                                    coverUrl = coverUrl,
+                                    pinned = pinned,
+                                    status = AnnouncementStatus.PUBLISHED
+                                )
+                            ) {}
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = canSubmit
+                    )
+                }
+            } else {
                 SymPrimaryButton(
-                    text = if (isSubmitting) "保存中..." else "保存草稿",
+                    text = if (isSubmitting) "保存中..." else "保存修改",
                     onClick = {
-                        onCreateAnnouncement(
-                            CreateAnnouncementRequest(
+                        onUpdateAnnouncement(
+                            UpdateAnnouncementRequest(
                                 title = title.trim(),
                                 summary = summary.trim().takeIf {
                                     it.isNotBlank()
                                 },
                                 content = content.trim(),
+                                coverUrl = coverUrl,
                                 pinned = pinned,
-                                status = AnnouncementStatus.DRAFT
                             )
                         ) {}
                     },
-                    modifier = Modifier.weight(1f),
-                    enabled = canSubmit
-                )
-                SymPrimaryButton(
-                    text = if (isSubmitting) "发布中..." else "立即发布",
-                    onClick = {
-                        onCreateAnnouncement(
-                            CreateAnnouncementRequest(
-                                title = title.trim(),
-                                summary = summary.trim().takeIf {
-                                    it.isNotBlank()
-                                },
-                                content = content.trim(),
-                                pinned = pinned,
-                                status = AnnouncementStatus.PUBLISHED
-                            )
-                        ) {}
-                    },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = canSubmit
                 )
             }

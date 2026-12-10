@@ -19,7 +19,8 @@ class SessionManager(context: Context) {
     )
 
     /**
-     * 当前保存的访问 Token；空值表示尚未登录。
+     * 当前保存的访问 Token
+     * - 空值表示尚未登录。
      */
     val accessToken: String?
         get() = preferences.getString(KEY_ACCESS_TOKEN, null)
@@ -72,6 +73,7 @@ class SessionManager(context: Context) {
         preferences.edit {
             putString(KEY_TOKEN_TYPE, response.tokenType)
             putString(KEY_ACCESS_TOKEN, response.accessToken)
+            // 记录当前时间，用于计算登录是否过期
             putLong(
                 KEY_EXPIRES_AT,
                 System.currentTimeMillis() + response.expiresIn * 1000L
@@ -85,7 +87,7 @@ class SessionManager(context: Context) {
     }
 
     /**
-     * 在个人资料接口返回后刷新缓存中的用户展示信息，不修改 Token。
+     * 在个人资料接口返回后刷新缓存中的用户展示信息，不修改 Token以及过期时间。
      */
     fun updateCachedUser(user: User) {
         preferences.edit {
@@ -104,6 +106,7 @@ class SessionManager(context: Context) {
         preferences.edit { clear() }
     }
 
+    // key
     private companion object {
         const val PREFERENCES_NAME = "symcats_auth_session"
         const val KEY_TOKEN_TYPE = "token_type"

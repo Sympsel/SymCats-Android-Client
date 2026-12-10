@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,8 +58,10 @@ import com.sympsel.symcats.ui.presentation.displayGender
 import com.sympsel.symcats.ui.presentation.palette
 import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymInk
+import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
+import kotlinx.coroutines.delay
 
 
 /**
@@ -68,6 +72,10 @@ fun PetListScreen(
     pets: List<Pet>,
     categories: List<PetCategory>,
     onPetClick: (Pet) -> Unit,
+    isLoading: Boolean,
+    hasMore: Boolean,
+    onSearch: (keyword: String, categoryId: String?) -> Unit,
+    onLoadMore: (keyword: String, categoryId: String?) -> Unit,
     autoFocusSearch: Boolean = false,
     onAutoFocusHandled: () -> Unit = {}
 ) {
@@ -77,14 +85,6 @@ fun PetListScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val categoryNames = listOf("全部") + categories.map { it.name }.distinct()
     val selectedCategoryId = categories.firstOrNull { it.name == selectedCategory }?.id
-    val filteredPets = pets.filter { pet ->
-        (selectedCategory == "全部" || pet.category.id == selectedCategoryId) &&
-            (
-                query.isBlank() ||
-                    pet.name.contains(query, ignoreCase = true) ||
-                    pet.displayBreed.contains(query, ignoreCase = true)
-                )
-    }
 
     LaunchedEffect(autoFocusSearch) {
         if (autoFocusSearch) {
@@ -92,6 +92,11 @@ fun PetListScreen(
             keyboardController?.show()
             onAutoFocusHandled()
         }
+    }
+
+    LaunchedEffect(query, selectedCategoryId) {
+        delay(350)
+        onSearch(query, selectedCategoryId)
     }
 
     Column(
@@ -145,7 +150,14 @@ fun PetListScreen(
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
-        if (filteredPets.isEmpty()) {
+        if (isLoading && pets.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = SymPrimary)
+            }
+        } else if (pets.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -161,11 +173,41 @@ fun PetListScreen(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)
             ) {
-                items(filteredPets) { pet ->
+                items(pets) { pet ->
                     PetListCard(
                         pet = pet,
                         onClick = { onPetClick(pet) }
                     )
+                }
+                if (hasMore) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(SymSurface)
+                                .clickable(enabled = !isLoading) {
+                                    onLoadMore(query, selectedCategoryId)
+                                }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = SymPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text(
+                                    text = "加载更多",
+                                    color = SymPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

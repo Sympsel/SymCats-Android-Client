@@ -75,7 +75,8 @@ fun ConsultationScreen(
     isSending: Boolean,
     onBack: () -> Unit,
     onSendReply: (String) -> Unit,
-    onClose: (() -> Unit)? = null
+    onClose: (() -> Unit)? = null,
+    readOnly: Boolean = false
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     val messages = consultation?.let { item ->
@@ -207,74 +208,76 @@ fun ConsultationScreen(
                 }
             }
         }
-        HorizontalDivider(color = SymBorder)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SymSurface)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                enabled = consultation?.status != ConsultStatus.CLOSED,
+        if (!readOnly) {
+            HorizontalDivider(color = SymBorder)
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .trackKeyboardInputBounds(),
-                placeholder = {
-                    Text(
-                        if (consultation?.status == ConsultStatus.CLOSED) {
-                            "咨询已关闭"
-                        } else {
-                            "继续输入你的问题"
-                        }
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(7.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = {
-                    onSendReply(draft.trim())
-                    draft = ""
-                },
-                enabled = draft.isNotBlank() &&
-                    consultation != null &&
-                    consultation.status != ConsultStatus.CLOSED &&
-                    !isSending,
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        if (
-                            draft.isNotBlank() &&
-                            consultation != null &&
-                            consultation.status != ConsultStatus.CLOSED &&
-                            !isSending
-                        ) {
-                            SymPrimary
-                        } else {
-                            SymBlueSoft
-                        },
-                        CircleShape
-                    )
+                    .fillMaxWidth()
+                    .background(SymSurface)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = "发送",
-                    tint =
-                        if (
-                            draft.isNotBlank() &&
-                            consultation != null &&
-                            consultation.status != ConsultStatus.CLOSED &&
-                            !isSending
-                        ) {
-                            Color.White
-                        } else {
-                            SymTextSecondary
-                        }
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    enabled = consultation?.status != ConsultStatus.CLOSED,
+                    modifier = Modifier
+                        .weight(1f)
+                        .trackKeyboardInputBounds(),
+                    placeholder = {
+                        Text(
+                            if (consultation?.status == ConsultStatus.CLOSED) {
+                                "咨询已关闭"
+                            } else {
+                                "继续输入你的问题"
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(7.dp)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = {
+                        onSendReply(draft.trim())
+                        draft = ""
+                    },
+                    enabled = draft.isNotBlank() &&
+                        consultation != null &&
+                        consultation.status != ConsultStatus.CLOSED &&
+                        !isSending,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            if (
+                                draft.isNotBlank() &&
+                                consultation != null &&
+                                consultation.status != ConsultStatus.CLOSED &&
+                                !isSending
+                            ) {
+                                SymPrimary
+                            } else {
+                                SymBlueSoft
+                            },
+                            CircleShape
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "发送",
+                        tint =
+                            if (
+                                draft.isNotBlank() &&
+                                consultation != null &&
+                                consultation.status != ConsultStatus.CLOSED &&
+                                !isSending
+                            ) {
+                                Color.White
+                            } else {
+                                SymTextSecondary
+                            }
+                    )
+                }
             }
         }
     }

@@ -22,20 +22,24 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            // 软键盘点击监视区域
             KeyboardDismissArea {
                 MainScreenWithBottomNav(
                     viewModel = mainViewModel,
-                    onLoggedOut = {
-                        startActivity(
-                            Intent(this@MainActivity, LoginActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                            }
-                        )
-                        finish()
-                    }
+                    onLoggedOut = ::openLogin,
+                    onLoginRequired = ::openLogin
                 )
             }
         }
+    }
+
+    private fun openLogin() {
+        startActivity(
+            Intent(this@MainActivity, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+        )
+        finish()
     }
 }

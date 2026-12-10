@@ -6,7 +6,8 @@ import java.net.URI
 /**
  * 将后端相对资源路径转换为当前 API 主机的绝对 URL。
  *
- * 已是 HTTP(S) 的地址会原样返回；空值、非法相对路径或无主机地址返回 `null`。
+ * - 已是 HTTP(S) 的地址会原样返回
+ * - 空值、非法相对路径或无主机地址返回 `null`
  */
 fun resolveMediaUrl(value: String?): String? {
     val path = value?.trim().orEmpty()

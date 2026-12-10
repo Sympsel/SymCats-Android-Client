@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Notifications
@@ -29,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,7 +64,8 @@ fun AdminDashboardScreen(
     onPetManagementClick: () -> Unit,
     onAnnouncementManagementClick: () -> Unit,
     onConsultationManagementClick: () -> Unit,
-    onUserManagementClick: () -> Unit
+    onUserManagementClick: () -> Unit,
+    onCategoryManagementClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -147,6 +148,15 @@ fun AdminDashboardScreen(
                         onClick = onConsultationManagementClick
                     )
                 }
+            }
+            item {
+                AdminActionCard(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = "分类管理",
+                    subtitle = "维护宠物分类与排序",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onCategoryManagementClick
+                )
             }
             item {
                 AdminActionCard(
@@ -271,6 +281,9 @@ private fun AdminActionCard(
     }
 }
 
+/**
+ * 审核申请行
+ */
 @Composable
 private fun ReviewRequestRow(
     avatarText: String,

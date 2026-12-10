@@ -3,6 +3,7 @@ package com.sympsel.symcats.ui.screen.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import com.sympsel.symcats.ui.presentation.displayDateTime
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymSurface
+import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 /**
@@ -45,6 +48,7 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 fun ConsultationListScreen(
     consultations: List<Consultation>,
     onBack: () -> Unit,
+    onCreateClick: () -> Unit,
     onConsultationClick: (String) -> Unit
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
@@ -63,7 +67,24 @@ fun ConsultationListScreen(
         SymTopBar(
             title = "我的咨询",
             subtitle = "查看平台回复和咨询进度",
-            onBack = onBack
+            onBack = onBack,
+            trailing = {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(SymPrimary)
+                        .clickable(onClick = onCreateClick)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "新建",
+                        color = SymSurface,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         )
         Column(
             modifier = Modifier
@@ -110,6 +131,18 @@ fun ConsultationListScreen(
                         text = "提交咨询后可在这里查看处理进度。",
                         color = SymTextSecondary,
                         fontSize = 10.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "发起咨询",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SymPrimary)
+                            .clickable(onClick = onCreateClick)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        color = SymSurface,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             } else {

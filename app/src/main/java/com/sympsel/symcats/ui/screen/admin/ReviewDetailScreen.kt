@@ -18,9 +18,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,8 +67,11 @@ fun ReviewDetailScreen(
     pet: Pet?,
     onBack: () -> Unit,
     onApprove: () -> Unit,
-    onReject: () -> Unit
+    onReject: (String) -> Unit
 ) {
+    var showRejectDialog by rememberSaveable { mutableStateOf(false) }
+    var rejectRemark by rememberSaveable { mutableStateOf("") }
+    var rejectError by rememberSaveable { mutableStateOf<String?>(null) }
     val species = pet?.species ?: application.pet.species
     val palette = pet?.palette ?: application.pet.palette
     val imageUrl = pet?.coverUrl ?: application.pet.coverUrl
@@ -221,7 +231,7 @@ fun ReviewDetailScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
-                onClick = onReject,
+                onClick = { showRejectDialog = true },
                 modifier = Modifier
                     .width(112.dp)
                     .height(48.dp),
@@ -240,6 +250,68 @@ fun ReviewDetailScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showRejectDialog) {
+        AlertDialog(
+            onDismissRequest = { showRejectDialog = false },
+            title = {
+                Text(
+                    text = "填写拒绝原因",
+                    color = SymInk,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = rejectRemark,
+                        onValueChange = {
+                            rejectRemark = it
+                            rejectError = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("请说明未通过审核的主要原因") },
+                        minLines = 3,
+                        shape = RoundedCornerShape(7.dp)
+                    )
+                    if (rejectError != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = rejectError.orEmpty(),
+                            color = Color(0xFFA94F3E),
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val remark = rejectRemark.trim()
+                        if (remark.isBlank()) {
+                            rejectError = "拒绝原因不能为空"
+                        } else {
+                            showRejectDialog = false
+                            onReject(remark)
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "确认拒绝",
+                        color = Color(0xFFA94F3E),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectDialog = false }) {
+                    Text("取消", color = SymTextSecondary)
+                }
+            },
+            containerColor = SymSurface,
+            shape = RoundedCornerShape(8.dp)
+        )
     }
 }
 

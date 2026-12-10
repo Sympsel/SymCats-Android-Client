@@ -27,9 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.model.UpdatePetRequest
 import com.sympsel.symcats.model.enums.PetGender
 import com.sympsel.symcats.model.enums.PetHealthStatus
 import com.sympsel.symcats.model.enums.PetPublishStatus
@@ -65,6 +69,7 @@ import com.sympsel.symcats.ui.presentation.petSpeciesFromName
 import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymInk
+import com.sympsel.symcats.ui.theme.SymError
 import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
@@ -84,6 +89,12 @@ fun AdminPetManagementScreen(
     onUploadImage: (Uri, onSuccess: (String) -> Unit) -> Unit,
     onUpdatePetImage: (Pet, String) -> Unit,
     onCreatePet: (CreatePetRequest, onSuccess: () -> Unit) -> Unit,
+    onUpdatePet: (
+        String,
+        UpdatePetRequest,
+        onSuccess: () -> Unit
+    ) -> Unit,
+    onDeletePet: (String) -> Unit,
     onStatusChange: (String, PetPublishStatus) -> Unit
 ) {
     var isEditorOpen by rememberSaveable { mutableStateOf(false) }
@@ -91,6 +102,14 @@ fun AdminPetManagementScreen(
     var imageTargetPetId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
+    var editingPetId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    var deletingPetId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    val editingPet = pets.firstOrNull { it.id == editingPetId }
+    val deletingPet = pets.firstOrNull { it.id == deletingPetId }
     val imageTargetPet = pets.firstOrNull { it.id == imageTargetPetId }
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -111,8 +130,25 @@ fun AdminPetManagementScreen(
         else -> pets
     }
 
-    BackHandler(enabled = isEditorOpen) {
+    BackHandler(enabled = isEditorOpen || editingPet != null) {
         isEditorOpen = false
+        editingPetId = null
+    }
+
+    if (editingPet != null) {
+        AdminPetEditScreen(
+            pet = editingPet,
+            categories = categories,
+            isSubmitting = isSubmitting,
+            onBack = { editingPetId = null },
+            onSave = { request, onSuccess ->
+                onUpdatePet(editingPet.id, request) {
+                    editingPetId = null
+                    onSuccess()
+                }
+            }
+        )
+        return
     }
 
     if (isEditorOpen) {
@@ -240,13 +276,56 @@ fun AdminPetManagementScreen(
                                 onChangeImage = {
                                     imageTargetPetId = pet.id
                                     imagePicker.launch("image/*")
-                                }
+                                },
+                                onEdit = { editingPetId = pet.id },
+                                onDelete = { deletingPetId = pet.id }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    if (deletingPet != null) {
+        AlertDialog(
+            onDismissRequest = { deletingPetId = null },
+            title = {
+                Text(
+                    text = "删除宠物",
+                    color = SymInk,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "确认删除“${deletingPet.name}”吗？存在待审核或已通过申请时后端会拒绝删除。",
+                    color = SymTextSecondary,
+                    fontSize = 12.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeletePet(deletingPet.id)
+                        deletingPetId = null
+                    }
+                ) {
+                    Text(
+                        text = "确认删除",
+                        color = Color(0xFFA94F3E),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingPetId = null }) {
+                    Text("取消", color = SymTextSecondary)
+                }
+            },
+            containerColor = SymSurface,
+            shape = RoundedCornerShape(8.dp)
+        )
     }
 }
 
@@ -633,7 +712,9 @@ private fun AdminPetCard(
     isSubmitting: Boolean,
     isUploadingImage: Boolean,
     onStatusChange: (String, PetPublishStatus) -> Unit,
-    onChangeImage: () -> Unit
+    onChangeImage: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val statusTone = when (pet.status) {
         PetPublishStatus.AVAILABLE -> StatusTone.PRIMARY
@@ -745,6 +826,40 @@ private fun AdminPetCard(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+                if (pet.status != PetPublishStatus.ADOPTED) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SymMintSoft)
+                            .clickable(enabled = !isSubmitting) {
+                                onEdit()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = "编辑",
+                            color = SymPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(SymMintSoft)
+                        .clickable(enabled = !isSubmitting) {
+                            onDelete()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = "删除",
+                        color = SymError,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

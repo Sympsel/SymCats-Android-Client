@@ -71,6 +71,7 @@ fun ProfileScreen(
     announcementCount: Int,
     onApplicationsClick: () -> Unit,
     onConsultationClick: () -> Unit,
+    onPublicConsultationsClick: () -> Unit,
     onAnnouncementsClick: () -> Unit,
     onAdminClick: () -> Unit,
     onEditProfileClick: () -> Unit,
@@ -241,6 +242,12 @@ fun ProfileScreen(
                     title = "在线留言咨询",
                     note = "${overview?.openConsultationCount ?: 0} 个进行中",
                     onClick = onConsultationClick
+                )
+                ProfileMenuRow(
+                    icon = Icons.Default.Email,
+                    title = "公开问答",
+                    note = "查看平台回复",
+                    onClick = onPublicConsultationsClick
                 )
                 ProfileMenuRow(
                     icon = Icons.Default.Notifications,

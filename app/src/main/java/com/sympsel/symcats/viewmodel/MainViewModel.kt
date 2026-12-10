@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sympsel.symcats.data.local.NotificationPreferences
 import com.sympsel.symcats.data.local.NotificationPreferencesManager
+import com.sympsel.symcats.data.local.SessionEvents
 import com.sympsel.symcats.data.local.SessionManager
 import com.sympsel.symcats.data.repository.SymcatsRepository
 import com.sympsel.symcats.model.AdminDashboardSummary
@@ -16,14 +17,17 @@ import com.sympsel.symcats.model.Announcement
 import com.sympsel.symcats.model.Consultation
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
 import com.sympsel.symcats.model.CreateAnnouncementRequest
+import com.sympsel.symcats.model.CreateConsultationRequest
 import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.LoginUser
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.model.PetCategoryRequest
 import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
 import com.sympsel.symcats.model.UserProfileUpdateRequest
 import com.sympsel.symcats.model.UpdatePetRequest
+import com.sympsel.symcats.model.UpdateAnnouncementRequest
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.AnnouncementStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
@@ -37,6 +41,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,19 +49,26 @@ import kotlinx.coroutines.withContext
 /**
  * 主界面的统一 UI 状态。
  *
- * 同时承载普通用户、管理员、当前用户和一次性消息，减少跨页面状态分散。
+ * - 同时承载普通用户、管理员、当前用户和一次性消息，减少跨页面状态分散，即状态提升;
+ * - 保证该状态及时从数据库更新作为数据唯一真源。
  */
 data class MainUiState(
     val pets: List<Pet> = emptyList(),
+    val petSearchResults: List<Pet> = emptyList(),
+    val petSearchPage: Int = 0,
+    val petSearchHasMore: Boolean = false,
+    val isLoadingPetPage: Boolean = false,
     val categories: List<PetCategory> = emptyList(),
     val announcements: List<Announcement> = emptyList(),
     val applications: List<AdoptionApplication> = emptyList(),
     val consultations: List<Consultation> = emptyList(),
+    val publicConsultations: List<Consultation> = emptyList(),
     val currentUser: User? = null,
     val overview: UserOverview? = null,
     val dashboard: AdminDashboardSummary? = null,
     val pendingApplications: List<AdoptionApplication> = emptyList(),
     val adminPets: List<Pet> = emptyList(),
+    val adminCategories: List<PetCategory> = emptyList(),
     val adminAnnouncements: List<Announcement> = emptyList(),
     val adminConsultations: List<Consultation> = emptyList(),
     val adminUsers: List<User> = emptyList(),
@@ -65,10 +77,14 @@ data class MainUiState(
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
     val isUploadingImage: Boolean = false,
+    val sessionExpired: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
 
+/**
+ * 加载各页面所需数据的响应结果
+ */
 private data class MainLoadResults(
     val pets: Result<List<Pet>>,
     val categories: Result<List<PetCategory>>,
@@ -95,6 +111,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val sessionManager = SessionManager(application)
     private val notificationPreferencesManager =
         NotificationPreferencesManager(application)
+    private var petSearchGeneration = 0
 
     // 存放页面数据的盒子，响应式更新 UI 状态
     private val _uiState = MutableStateFlow(
@@ -106,6 +123,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            SessionEvents.expired.collect {
+                _uiState.update {
+                    it.copy(
+                        currentUser = null,
+                        overview = null,
+                        applications = emptyList(),
+                        consultations = emptyList(),
+                        sessionExpired = true
+                    )
+                }
+            }
+        }
         refreshAll()
     }
 
@@ -116,6 +146,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
+            if (sessionManager.currentUser() == null) {
+                val publicResults = coroutineScope {
+                    val pets = async { repository.getAvailablePets() }
+                    val categories = async { repository.getCategories() }
+                    val announcements = async {
+                        repository.getPublishedAnnouncements()
+                    }
+                    Triple(
+                        pets.await(),
+                        categories.await(),
+                        announcements.await()
+                    )
+                }
+                _uiState.update {
+                    it.copy(
+                        pets = publicResults.first.getOrNull() ?: it.pets,
+                        categories = publicResults.second.getOrNull()
+                            ?: it.categories,
+                        announcements = publicResults.third.getOrNull()
+                            ?: it.announcements,
+                        applications = emptyList(),
+                        consultations = emptyList(),
+                        currentUser = null,
+                        overview = null,
+                        isLoading = false,
+                        errorMessage = publicResults.first.exceptionOrNull()?.message
+                            ?: publicResults.second.exceptionOrNull()?.message
+                            ?: publicResults.third.exceptionOrNull()?.message
+                    )
+                }
+                return@launch
+            }
+
+            /**
+             * 创建一个协程异步从数据仓库中获取状态
+             */
             val results = coroutineScope {
                 val pets = async { repository.getAvailablePets() }
                 val categories = async { repository.getCategories() }
@@ -145,6 +211,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 results.currentUser.exceptionOrNull()?.message,
                 results.overview.exceptionOrNull()?.message
             )
+
+            // 更新 UI 界面的信息
             _uiState.update {
                 it.copy(
                     pets = results.pets.getOrNull() ?: it.pets,
@@ -219,10 +287,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun searchPets(
+        keyword: String,
+        categoryId: String?,
+        loadMore: Boolean = false
+    ) {
+        val state = _uiState.value
+        if (loadMore && (state.isLoadingPetPage || !state.petSearchHasMore)) {
+            return
+        }
+        if (!loadMore) {
+            petSearchGeneration += 1
+        }
+        val generation = petSearchGeneration
+        val page = if (loadMore) state.petSearchPage + 1 else 1
+        _uiState.update { it.copy(isLoadingPetPage = true) }
+        viewModelScope.launch {
+            repository.getAvailablePetPage(
+                keyword = keyword,
+                categoryId = categoryId,
+                page = page,
+                size = PET_PAGE_SIZE
+            ).onSuccess { response ->
+                if (generation != petSearchGeneration) return@onSuccess
+                _uiState.update { current ->
+                    val combined = if (loadMore) {
+                        (current.petSearchResults + response.records)
+                            .distinctBy { it.id }
+                    } else {
+                        response.records
+                    }
+                    current.copy(
+                        petSearchResults = combined,
+                        petSearchPage = response.page,
+                        petSearchHasMore = response.page < response.pages,
+                        isLoadingPetPage = false,
+                        errorMessage = null
+                    )
+                }
+            }.onFailure { error ->
+                if (generation == petSearchGeneration) {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingPetPage = false,
+                            errorMessage = error.message ?: "搜索宠物失败"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * 刷新当前用户的领养申请。
      */
     fun refreshApplications() {
+        if (sessionManager.currentUser() == null) {
+            _uiState.update { it.copy(applications = emptyList()) }
+            return
+        }
         viewModelScope.launch {
             repository.getMyApplications()
                 .onSuccess { applications ->
@@ -263,10 +386,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * 刷新当前用户的咨询列表。
      */
     fun refreshConsultations() {
+        if (sessionManager.currentUser() == null) {
+            _uiState.update { it.copy(consultations = emptyList()) }
+            return
+        }
         viewModelScope.launch {
             repository.getMyConsultations()
                 .onSuccess { consultations ->
                     _uiState.update { it.copy(consultations = consultations) }
+                }
+                .onFailure(::showError)
+        }
+    }
+
+    fun refreshPublicConsultations() {
+        viewModelScope.launch {
+            repository.getPublicConsultations()
+                .onSuccess { consultations ->
+                    _uiState.update {
+                        it.copy(publicConsultations = consultations)
+                    }
                 }
                 .onFailure(::showError)
         }
@@ -303,6 +442,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     adminPets = result.getOrNull() ?: it.adminPets,
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+    }
+
+    fun refreshAdminCategories() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.getAdminCategories()
+            _uiState.update {
+                it.copy(
+                    adminCategories =
+                        result.getOrNull() ?: it.adminCategories,
                     isLoading = false,
                     errorMessage = result.exceptionOrNull()?.message
                 )
@@ -431,6 +585,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun updateAdminPet(
+        petId: String,
+        request: UpdatePetRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updatePet(petId, request)
+                .onSuccess { updatedPet ->
+                    _uiState.update { current ->
+                        current.copy(
+                            adminPets = current.adminPets.map {
+                                if (it.id == updatedPet.id) updatedPet else it
+                            },
+                            pets = current.pets.map {
+                                if (it.id == updatedPet.id) updatedPet else it
+                            },
+                            isSubmitting = false,
+                            successMessage = "宠物资料已更新"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun deleteAdminPet(petId: String) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.deletePet(petId)
+                .onSuccess {
+                    _uiState.update { current ->
+                        current.copy(
+                            adminPets = current.adminPets.filterNot {
+                                it.id == petId
+                            },
+                            pets = current.pets.filterNot { it.id == petId },
+                            isSubmitting = false,
+                            successMessage = "宠物已删除"
+                        )
+                    }
                 }
                 .onFailure(::showSubmitError)
         }
@@ -588,6 +791,78 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateAdminAnnouncement(
+        announcementId: String,
+        request: UpdateAnnouncementRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updateAnnouncement(announcementId, request)
+                .onSuccess { updated ->
+                    _uiState.update { current ->
+                        current.copy(
+                            adminAnnouncements =
+                                current.adminAnnouncements.map {
+                                    if (it.id == updated.id) updated else it
+                                },
+                            announcements =
+                                if (updated.status ==
+                                    AnnouncementStatus.PUBLISHED
+                                ) {
+                                    (
+                                        current.announcements.filterNot {
+                                            it.id == updated.id
+                                        } + updated
+                                    ).sortedWith(
+                                        compareByDescending<Announcement> {
+                                            it.pinned
+                                        }.thenByDescending {
+                                            it.publishedAt
+                                                ?: it.createdAt.orEmpty()
+                                        }
+                                    )
+                                } else {
+                                    current.announcements.filterNot {
+                                        it.id == updated.id
+                                    }
+                                },
+                            isSubmitting = false,
+                            successMessage = "公告内容已更新"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun deleteAdminAnnouncement(announcementId: String) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.deleteAnnouncement(announcementId)
+                .onSuccess {
+                    _uiState.update { current ->
+                        current.copy(
+                            adminAnnouncements =
+                                current.adminAnnouncements.filterNot {
+                                    it.id == announcementId
+                                },
+                            announcements =
+                                current.announcements.filterNot {
+                                    it.id == announcementId
+                                },
+                            isSubmitting = false,
+                            successMessage = "公告已删除"
+                        )
+                    }
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
     /**
      * 发送管理员回复并刷新相关咨询数据。
      */
@@ -688,6 +963,97 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun createAdminCategory(
+        request: PetCategoryRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.createCategory(request)
+                .onSuccess { category ->
+                    _uiState.update { current ->
+                        current.copy(
+                            adminCategories =
+                                (current.adminCategories + category)
+                                    .sortedBy { it.sortOrder },
+                            categories = if (category.enabled) {
+                                (
+                                    current.categories.filterNot {
+                                        it.id == category.id
+                                    } + category
+                                    ).sortedBy { it.sortOrder }
+                            } else {
+                                current.categories
+                            },
+                            isSubmitting = false,
+                            successMessage = "分类已创建"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun updateAdminCategory(
+        categoryId: String,
+        request: PetCategoryRequest,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updateCategory(categoryId, request)
+                .onSuccess { category ->
+                    _uiState.update { current ->
+                        current.copy(
+                            adminCategories = current.adminCategories.map {
+                                if (it.id == category.id) category else it
+                            }.sortedBy { it.sortOrder },
+                            categories = if (category.enabled) {
+                                (current.categories.filterNot {
+                                    it.id == category.id
+                                } + category).sortedBy { it.sortOrder }
+                            } else {
+                                current.categories.filterNot {
+                                    it.id == category.id
+                                }
+                            },
+                            isSubmitting = false,
+                            successMessage = "分类已更新"
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
+    fun deleteAdminCategory(categoryId: String) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.deleteCategory(categoryId)
+                .onSuccess {
+                    _uiState.update { current ->
+                        current.copy(
+                            adminCategories =
+                                current.adminCategories.filterNot {
+                                    it.id == categoryId
+                                },
+                            categories = current.categories.filterNot {
+                                it.id == categoryId
+                            },
+                            isSubmitting = false,
+                            successMessage = "分类已删除"
+                        )
+                    }
+                }
+                .onFailure(::showSubmitError)
+        }
+    }
+
     /**
      * 提交领养申请，并在成功后刷新用户申请列表。
      */
@@ -720,14 +1086,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * 取消当前用户自己的待审核申请。
      */
-    fun cancelApplication(applicationId: String) {
+    fun cancelApplication(
+        applicationId: String,
+        onSuccess: () -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
         viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSubmitting = true, errorMessage = null)
+            }
             repository.cancelApplication(applicationId)
                 .onSuccess {
-                    _uiState.update { it.copy(successMessage = "申请已取消") }
-                    refreshAll()
+                    _uiState.update { current ->
+                        current.copy(
+                            applications = current.applications.map {
+                                application ->
+                                if (application.id == applicationId) {
+                                    application.copy(
+                                        status = AdoptionStatus.CANCELLED
+                                    )
+                                } else {
+                                    application
+                                }
+                            },
+                            isSubmitting = false,
+                            successMessage = "申请已取消"
+                        )
+                    }
+                    onSuccess()
                 }
-                .onFailure(::showError)
+                .onFailure(::showSubmitError)
         }
     }
 
@@ -758,6 +1146,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         current.copy(isSubmitting = false, errorMessage = it.message)
                     }
                 }
+        }
+    }
+
+    fun createConsultation(
+        request: CreateConsultationRequest,
+        onSuccess: (String) -> Unit
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.createConsultation(request)
+                .onSuccess { consultation ->
+                    _uiState.update { current ->
+                        current.copy(
+                            consultations =
+                                listOf(consultation) + current.consultations,
+                            isSubmitting = false,
+                            successMessage = "咨询提交成功"
+                        )
+                    }
+                    onSuccess(consultation.id)
+                }
+                .onFailure(::showSubmitError)
         }
     }
 
@@ -887,9 +1298,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun logout(onComplete: () -> Unit) {
         sessionManager.clearSession()
         _uiState.value = MainUiState(
-            notificationPreferences = notificationPreferencesManager.load()
+            notificationPreferences = notificationPreferencesManager.load(),
+            sessionExpired = false
         )
         onComplete()
+    }
+
+    fun consumeSessionExpired() {
+        _uiState.update { it.copy(sessionExpired = false) }
     }
 
     /**
@@ -1000,5 +1416,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+        const val PET_PAGE_SIZE = 20
     }
 }

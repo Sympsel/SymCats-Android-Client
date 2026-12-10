@@ -1,6 +1,7 @@
 package com.sympsel.symcats.data.remote
 
 import com.sympsel.symcats.BuildConfig
+import com.sympsel.symcats.data.local.SessionEvents
 import com.sympsel.symcats.data.local.SessionManager
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -35,7 +36,16 @@ object ApiClient {
                         .header("Authorization", "Bearer $token")
                         .build()
                 }
-                chain.proceed(request)
+                val response = chain.proceed(request)
+                if (
+                    response.code == 401 &&
+                    !token.isNullOrBlank() &&
+                    !request.url.encodedPath.endsWith("/auth/login")
+                ) {
+                    sessionManager?.clearSession()
+                    SessionEvents.notifyExpired()
+                }
+                response
             }
             .build()
     }
@@ -47,6 +57,8 @@ object ApiClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
+
+    // === 服务端 API 变量，懒加载 ===
 
     val authApi: AuthApi by lazy { retrofit.create(AuthApi::class.java) }
     val petApi: PetApi by lazy { retrofit.create(PetApi::class.java) }

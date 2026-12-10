@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -21,11 +22,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -74,6 +81,9 @@ fun LoginScreen(
     onRegisterClick: () -> Unit,
     onGuestClick: () -> Unit
 ) {
+    var legalDocument by rememberSaveable {
+        mutableStateOf<LegalDocument?>(null)
+    }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = GlobalBackgroundColor,
@@ -107,12 +117,88 @@ fun LoginScreen(
                 isChecked = uiState.isAgreed,
                 onCheckedChange = onAgreementChange,
                 enabled = !uiState.isLoading,
-                onUserAgreementClick = { /* 跳转用户协议 */ },
-                onPrivacyPolicyClick = { /* 跳转隐私政策 */ }
+                onUserAgreementClick = {
+                    legalDocument = LegalDocument.USER_AGREEMENT
+                },
+                onPrivacyPolicyClick = {
+                    legalDocument = LegalDocument.PRIVACY_POLICY
+                }
             )
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
+
+    legalDocument?.let { document ->
+        AlertDialog(
+            onDismissRequest = { legalDocument = null },
+            title = {
+                Text(
+                    text = document.title,
+                    color = Color(0xFF173A32),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = document.content,
+                        color = Color(0xFF173A32).copy(alpha = 0.7f),
+                        fontSize = 13.sp,
+                        lineHeight = 21.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { legalDocument = null }) {
+                    Text("我知道了", color = Color(0xFF1EA39E))
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(8.dp)
+        )
+    }
+}
+
+private enum class LegalDocument(
+    val title: String,
+    val content: String
+) {
+    USER_AGREEMENT(
+        "用户协议",
+        """
+        1. 用户应提供真实、准确且可联系的账号与申请信息。
+
+        2. 领养申请提交后，平台管理员会核验领养条件、居住环境和家庭成员意见。
+
+        3. 用户不得利用平台发布违法、虚假、骚扰或侵犯他人权益的信息。
+
+        4. 领养成功后应遵守领养承诺，不得遗弃、虐待宠物，并配合平台回访。
+
+        5. 平台可根据违规情况限制账号功能，并保留依法追究责任的权利。
+
+        6. 继续注册或使用本应用即表示你已阅读并同意本协议。
+        """.trimIndent()
+    ),
+    PRIVACY_POLICY(
+        "隐私政策",
+        """
+        1. 平台会收集账号、联系方式、领养申请和咨询内容，用于身份验证、申请审核与业务沟通。
+
+        2. 用户上传的头像和宠物图片仅用于资料展示及相关业务处理。
+
+        3. 私密咨询仅咨询发起人和平台管理员可见；公开咨询可能在回复后公开展示。
+
+        4. 平台不会将手机号、邮箱等个人信息用于与领养服务无关的用途。
+
+        5. 用户可在个人资料页查看和修改可编辑信息，并可退出登录清除本地会话。
+
+        6. 如需删除账号或进一步处理个人信息，请联系平台管理员。
+        """.trimIndent()
+    )
 }
 
 @Composable

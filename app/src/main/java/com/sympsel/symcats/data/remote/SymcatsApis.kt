@@ -15,10 +15,12 @@ import com.sympsel.symcats.model.CreateConsultationRequest
 import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.UploadedFile
 import com.sympsel.symcats.model.UpdatePetRequest
+import com.sympsel.symcats.model.UpdateAnnouncementRequest
 import com.sympsel.symcats.model.PageResponse
 import com.sympsel.symcats.model.PasswordUpdateRequest
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
+import com.sympsel.symcats.model.PetCategoryRequest
 import com.sympsel.symcats.model.PetStatusUpdateRequest
 import com.sympsel.symcats.model.ReviewAdoptionApplicationRequest
 import com.sympsel.symcats.model.User
@@ -98,6 +100,11 @@ interface PetApi {
         @Path("petId") petId: String,
         @Body request: UpdatePetRequest
     ): Response<ApiResponse<Pet>>
+
+    @DELETE("admin/pets/{petId}")
+    suspend fun deletePet(
+        @Path("petId") petId: String
+    ): Response<Unit>
 }
 
 /**
@@ -118,6 +125,25 @@ interface FileApi {
 interface PetCategoryApi {
     @GET("pet-categories")
     suspend fun listCategories(): Response<ApiResponse<List<PetCategory>>>
+
+    @GET("admin/pet-categories")
+    suspend fun listAdminCategories(): Response<ApiResponse<List<PetCategory>>>
+
+    @POST("admin/pet-categories")
+    suspend fun createCategory(
+        @Body request: PetCategoryRequest
+    ): Response<ApiResponse<PetCategory>>
+
+    @PUT("admin/pet-categories/{categoryId}")
+    suspend fun updateCategory(
+        @Path("categoryId") categoryId: String,
+        @Body request: PetCategoryRequest
+    ): Response<ApiResponse<PetCategory>>
+
+    @DELETE("admin/pet-categories/{categoryId}")
+    suspend fun deleteCategory(
+        @Path("categoryId") categoryId: String
+    ): Response<Unit>
 }
 
 /**
@@ -245,6 +271,17 @@ interface AnnouncementApi {
         @Path("announcementId") announcementId: String,
         @Body request: AnnouncementStatusUpdateRequest
     ): Response<ApiResponse<Announcement>>
+
+    @PUT("admin/announcements/{announcementId}")
+    suspend fun updateAnnouncement(
+        @Path("announcementId") announcementId: String,
+        @Body request: UpdateAnnouncementRequest
+    ): Response<ApiResponse<Announcement>>
+
+    @DELETE("admin/announcements/{announcementId}")
+    suspend fun deleteAnnouncement(
+        @Path("announcementId") announcementId: String
+    ): Response<Unit>
 }
 
 /**

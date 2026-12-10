@@ -51,9 +51,11 @@ import com.sympsel.symcats.ui.presentation.displayBreed
 import com.sympsel.symcats.ui.presentation.palette
 import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.SymInk
+import com.sympsel.symcats.ui.theme.SymError
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
+import com.sympsel.symcats.validation.validateAdoptionForm
 
 
 /**
@@ -74,6 +76,14 @@ fun AdoptionFormScreen(
     }
     var carePlan by rememberSaveable {
         mutableStateOf("工作日早晚喂食和互动，周末清洁环境；家人可在出差时协助照护。")
+    }
+    var occupation by rememberSaveable { mutableStateOf("") }
+    var familyAgreed by rememberSaveable { mutableStateOf(false) }
+    var hasPetExperience by rememberSaveable { mutableStateOf(false) }
+    var currentPetDescription by rememberSaveable { mutableStateOf("") }
+    var emergencyPlan by rememberSaveable { mutableStateOf("") }
+    var validationMessage by rememberSaveable {
+        mutableStateOf<String?>(null)
     }
     val species = pet.species
     val palette = pet.palette
@@ -134,7 +144,10 @@ fun AdoptionFormScreen(
             Spacer(modifier = Modifier.height(7.dp))
             OutlinedTextField(
                 value = contactPhone,
-                onValueChange = { contactPhone = it },
+                onValueChange = {
+                    contactPhone = it
+                    validationMessage = null
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .trackKeyboardInputBounds(),
@@ -142,6 +155,20 @@ fun AdoptionFormScreen(
                 shape = RoundedCornerShape(7.dp),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Phone,
+                    imeAction = ImeAction.Next
+                )
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = occupation,
+                onValueChange = { occupation = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .trackKeyboardInputBounds(),
+                label = { Text("职业（选填）") },
+                singleLine = true,
+                shape = RoundedCornerShape(7.dp),
+                keyboardOptions = KeyboardOptions(
                     imeAction = ImeAction.Next
                 )
             )
@@ -164,6 +191,38 @@ fun AdoptionFormScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+            AgreementRow(
+                checked = familyAgreed,
+                text = "家庭成员均同意领养",
+                onCheckedChange = {
+                    familyAgreed = it
+                    validationMessage = null
+                }
+            )
+            AgreementRow(
+                checked = hasPetExperience,
+                text = "我有养宠经验",
+                onCheckedChange = { hasPetExperience = it }
+            )
+            if (hasPetExperience) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = currentPetDescription,
+                    onValueChange = { currentPetDescription = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .trackKeyboardInputBounds(),
+                    label = { Text("现有宠物情况") },
+                    placeholder = { Text("例如：目前有一只 2 岁的猫") },
+                    minLines = 2,
+                    shape = RoundedCornerShape(7.dp),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Next
+                    )
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "日常照护计划",
@@ -174,7 +233,10 @@ fun AdoptionFormScreen(
             Spacer(modifier = Modifier.height(7.dp))
             OutlinedTextField(
                 value = carePlan,
-                onValueChange = { carePlan = it },
+                onValueChange = {
+                    carePlan = it
+                    validationMessage = null
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 112.dp)
@@ -182,6 +244,43 @@ fun AdoptionFormScreen(
                 shape = RoundedCornerShape(7.dp),
                 minLines = 4
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "紧急情况预案",
+                color = SymInk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(7.dp))
+            OutlinedTextField(
+                value = emergencyPlan,
+                onValueChange = {
+                    emergencyPlan = it
+                    validationMessage = null
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 92.dp)
+                    .trackKeyboardInputBounds(),
+                placeholder = {
+                    Text("说明出差、疾病或突发情况下由谁协助照护")
+                },
+                minLines = 3,
+                shape = RoundedCornerShape(7.dp),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Done
+                )
+            )
+
+            validationMessage?.let { message ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    color = SymError,
+                    fontSize = 11.sp
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
             AgreementRow(
@@ -198,23 +297,39 @@ fun AdoptionFormScreen(
             SymPrimaryButton(
                 text = "提交领养申请",
                 onClick = {
-                    onSubmit(
-                        CreateAdoptionApplicationRequest(
-                            petId = pet.id,
-                            contactPhone = contactPhone.trim(),
-                            housingType = when (housingIndex) {
-                                0 -> HousingType.OWNED
-                                1 -> HousingType.RENTED
-                                else -> HousingType.OTHER
-                            },
-                            familyAgreed = true,
-                            hasPetExperience = true,
-                            dailyCarePlan = carePlan.trim(),
-                            emergencyPlan = "出现异常时由同住家人协助，并送往附近宠物医院。",
-                            acceptHomeVisit = acceptedHomeVisit,
-                            acceptFollowUp = acceptedFollowUp
-                        )
+                    val phone = contactPhone.trim()
+                    validationMessage = validateAdoptionForm(
+                        contactPhone = phone,
+                        familyAgreed = familyAgreed,
+                        dailyCarePlan = carePlan,
+                        emergencyPlan = emergencyPlan
                     )
+                    if (validationMessage == null) {
+                        onSubmit(
+                            CreateAdoptionApplicationRequest(
+                                petId = pet.id,
+                                contactPhone = phone,
+                                occupation = occupation.trim().takeIf {
+                                    it.isNotEmpty()
+                                },
+                                housingType = when (housingIndex) {
+                                    0 -> HousingType.OWNED
+                                    1 -> HousingType.RENTED
+                                    else -> HousingType.OTHER
+                                },
+                                familyAgreed = familyAgreed,
+                                hasPetExperience = hasPetExperience,
+                                currentPetDescription =
+                                    currentPetDescription.trim().takeIf {
+                                        hasPetExperience && it.isNotEmpty()
+                                    },
+                                dailyCarePlan = carePlan.trim(),
+                                emergencyPlan = emergencyPlan.trim(),
+                                acceptHomeVisit = acceptedHomeVisit,
+                                acceptFollowUp = acceptedFollowUp
+                            )
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = acceptedHomeVisit && acceptedFollowUp

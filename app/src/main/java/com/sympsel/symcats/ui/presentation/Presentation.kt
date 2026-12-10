@@ -47,6 +47,9 @@ val Pet.displayTags: List<String>
         if (isEmpty()) add(category.name)
     }
 
+/**
+ * 物种展示，这里可以优化成可以优化成数据组件驱动的注册表
+ */
 val Pet.species: PetSpecies
     get() {
         val text = "${category.name} ${breed.orEmpty()}"

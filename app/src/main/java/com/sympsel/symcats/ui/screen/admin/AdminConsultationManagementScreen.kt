@@ -165,6 +165,9 @@ fun AdminConsultationManagementScreen(
     }
 }
 
+/**
+ * 管理员回复卡片
+ */
 @Composable
 private fun AdminConsultationCard(
     consultation: Consultation,

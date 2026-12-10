@@ -21,6 +21,7 @@ import com.sympsel.symcats.model.ConsultationStatusUpdateRequest
 import com.sympsel.symcats.model.CreateAdoptionApplicationRequest
 import com.sympsel.symcats.model.CreateAnnouncementRequest
 import com.sympsel.symcats.model.CreateConsultationReplyRequest
+import com.sympsel.symcats.model.CreateConsultationRequest
 import com.sympsel.symcats.model.CreatePetRequest
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.model.PetCategory
@@ -33,6 +34,9 @@ import com.sympsel.symcats.model.UserProfileUpdateRequest
 import com.sympsel.symcats.model.UserStatusUpdateRequest
 import com.sympsel.symcats.model.UploadedFile
 import com.sympsel.symcats.model.UpdatePetRequest
+import com.sympsel.symcats.model.UpdateAnnouncementRequest
+import com.sympsel.symcats.model.PetCategoryRequest
+import com.sympsel.symcats.model.PageResponse
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.AnnouncementStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
@@ -81,25 +85,67 @@ class SymcatsRepository(
         }.map { it.records }
 
     /**
-     * 加载指定宠物的公开详情。
+     * 获取非下线的宠物
      */
+    suspend fun getAvailablePetPage(
+        keyword: String?,
+        categoryId: String?,
+        page: Int,
+        size: Int
+    ): Result<PageResponse<Pet>> =
+        apiRequest("搜索宠物") {
+            petApi.listPublicPets(
+                keyword = keyword?.trim()?.takeIf { it.isNotBlank() },
+                categoryId = categoryId,
+                gender = null,
+                healthStatus = null,
+                status = PetPublishStatus.AVAILABLE,
+                page = page,
+                size = size,
+                sortBy = "createdAt",
+                sortOrder = "desc"
+            )
+        }
+
     suspend fun getPet(petId: String): Result<Pet> =
         apiRequest("加载宠物详情") { petApi.getPublicPet(petId) }
 
-    /**
-     * 加载所有启用中的宠物分类。
-     */
     suspend fun getCategories(): Result<List<PetCategory>> =
         apiRequest("加载宠物分类") { petCategoryApi.listCategories() }
 
+    suspend fun getAdminCategories(): Result<List<PetCategory>> =
+        apiRequest("加载分类管理数据") {
+            petCategoryApi.listAdminCategories()
+        }
+
+    suspend fun createCategory(
+        request: PetCategoryRequest
+    ): Result<PetCategory> =
+        apiRequest("创建宠物分类") {
+            petCategoryApi.createCategory(request)
+        }
+
+    suspend fun updateCategory(
+        categoryId: String,
+        request: PetCategoryRequest
+    ): Result<PetCategory> =
+        apiRequest("更新宠物分类") {
+            petCategoryApi.updateCategory(categoryId, request)
+        }
+
+    suspend fun deleteCategory(categoryId: String): Result<Unit> =
+        apiUnitRequest("删除宠物分类") {
+            petCategoryApi.deleteCategory(categoryId)
+        }
+
     /**
-     * 加载当前 Token 对应的用户资料。
+     * 加载当前 Token 对应的用户资料
      */
     suspend fun getCurrentUser(): Result<User> =
         apiRequest("加载个人资料") { userApi.getCurrentUser() }
 
     /**
-     * 将内存中的图片编码为 multipart 请求并上传。
+     * 将内存中的图片编码为 multipart 请求并上传
      */
     suspend fun uploadImage(
         fileName: String,
@@ -211,6 +257,25 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    suspend fun getPublicConsultations(): Result<List<Consultation>> =
+        apiRequest("加载公开问答") {
+            consultationApi.listPublicConsultations(
+                category = null,
+                keyword = null,
+                page = 1,
+                size = 100,
+                sortBy = "lastReplyAt",
+                sortOrder = "desc"
+            )
+        }.map { it.records }
+
+    suspend fun createConsultation(
+        request: CreateConsultationRequest
+    ): Result<Consultation> =
+        apiRequest("提交咨询") {
+            consultationApi.createConsultation(request)
+        }
+
     /**
      * 用户为自己的咨询追加回复。
      */
@@ -282,6 +347,11 @@ class SymcatsRepository(
             petApi.updatePet(petId, request)
         }
 
+    suspend fun deletePet(petId: String): Result<Unit> =
+        apiUnitRequest("删除宠物") {
+            petApi.deletePet(petId)
+        }
+
     /**
      * 加载包含草稿和下线内容的管理员公告列表。
      */
@@ -320,6 +390,19 @@ class SymcatsRepository(
                 announcementId = announcementId,
                 request = AnnouncementStatusUpdateRequest(status)
             )
+        }
+
+    suspend fun updateAnnouncement(
+        announcementId: String,
+        request: UpdateAnnouncementRequest
+    ): Result<Announcement> =
+        apiRequest("更新公告") {
+            announcementApi.updateAnnouncement(announcementId, request)
+        }
+
+    suspend fun deleteAnnouncement(announcementId: String): Result<Unit> =
+        apiUnitRequest("删除公告") {
+            announcementApi.deleteAnnouncement(announcementId)
         }
 
     /**
