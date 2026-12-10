@@ -101,6 +101,7 @@ fun AdoptionFormScreen(
                 PetPortrait(
                     species = species,
                     palette = palette,
+                    imageUrl = pet.coverUrl,
                     modifier = Modifier
                         .width(72.dp)
                         .height(64.dp)

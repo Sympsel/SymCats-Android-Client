@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 领养申请人的住房所有权类型。
+ */
 enum class HousingType(
     override val dbValue: String,
     override val label: String

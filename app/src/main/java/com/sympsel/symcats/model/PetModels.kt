@@ -4,11 +4,17 @@ import com.sympsel.symcats.model.enums.PetGender
 import com.sympsel.symcats.model.enums.PetHealthStatus
 import com.sympsel.symcats.model.enums.PetPublishStatus
 
+/**
+ * 宠物响应中使用的分类摘要。
+ */
 data class PetCategoryBrief(
     val id: String,
     val name: String
 )
 
+/**
+ * 宠物分类详情及分类下宠物数量。
+ */
 data class PetCategory(
     val id: String,
     val name: String,
@@ -21,6 +27,9 @@ data class PetCategory(
     val updatedAt: String? = null
 )
 
+/**
+ * 创建或更新宠物分类的请求。
+ */
 data class PetCategoryRequest(
     val name: String,
     val description: String? = null,
@@ -29,6 +38,9 @@ data class PetCategoryRequest(
     val enabled: Boolean = true
 )
 
+/**
+ * 宠物详情。
+ */
 data class Pet(
     val id: String,
     val name: String,
@@ -50,6 +62,9 @@ data class Pet(
     val updatedAt: String? = null
 )
 
+/**
+ * 创建宠物的请求。
+ */
 data class CreatePetRequest(
     val name: String,
     val categoryId: String,
@@ -68,6 +83,9 @@ data class CreatePetRequest(
     val status: PetPublishStatus = PetPublishStatus.DRAFT
 )
 
+/**
+ * 更新宠物基础资料的请求。
+ */
 data class UpdatePetRequest(
     val name: String,
     val categoryId: String,
@@ -85,6 +103,9 @@ data class UpdatePetRequest(
     val imageUrls: List<String> = emptyList()
 )
 
+/**
+ * 切换宠物发布状态的请求。
+ */
 data class PetStatusUpdateRequest(
     val status: PetPublishStatus
 )

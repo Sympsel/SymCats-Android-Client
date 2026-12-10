@@ -15,7 +15,7 @@ import com.sympsel.symcats.viewmodel.OnRegisterParamChange
 import com.sympsel.symcats.viewmodel.RegisterViewModel
 
 /**
- * 注册界面
+ * 用户注册页面容器。
  */
 class RegisterActivity : AppCompatActivity() {
     /**
@@ -43,9 +43,6 @@ class RegisterActivity : AppCompatActivity() {
                     }
                 }
 
-                /**
-                 * 注册界面 UI
-                 */
                 RegisterScreen(
                     uiState = uiState,
                     onRegisterParamChange = OnRegisterParamChange(

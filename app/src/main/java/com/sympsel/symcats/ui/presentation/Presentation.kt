@@ -87,6 +87,9 @@ val AdoptionApplication.displayNote: String
         AdoptionStatus.EXPIRED -> "申请已失效，请查看其他待领养宠物。"
     }
 
+/**
+ * 将申请状态映射为详情页进度条的展示位置。
+ */
 val AdoptionApplication.displayProgress: Int
     get() = when (status) {
         AdoptionStatus.PENDING -> 2
@@ -96,21 +99,36 @@ val AdoptionApplication.displayProgress: Int
         AdoptionStatus.EXPIRED -> 1
     }
 
+/**
+ * 生成便于用户识别的短申请编号。
+ */
 val AdoptionApplication.applicationNumber: String
     get() = "AP${id.takeLast(10)}"
 
+/**
+ * 从 API 日期时间中提取日期部分。
+ */
 fun String?.displayDate(): String =
     this?.takeIf { it.isNotBlank() }?.take(10).orEmpty()
 
+/**
+ * 截取适合列表展示的日期时间。
+ */
 fun String?.displayDateTime(): String =
     this?.takeIf { it.isNotBlank() }?.take(16).orEmpty()
 
+/**
+ * 提取时间部分；缺少有效时间时显示“刚刚”。
+ */
 fun String?.displayTime(): String =
     this?.takeIf { it.contains(' ') }
         ?.substringAfter(' ')
         ?.take(5)
         ?: "刚刚"
 
+/**
+ * 根据宠物名称或品种中的关键字推断插画物种。
+ */
 fun petSpeciesFromName(name: String): PetSpecies {
     return when {
         name.contains("兔") -> PetSpecies.RABBIT
@@ -120,8 +138,17 @@ fun petSpeciesFromName(name: String): PetSpecies {
     }
 }
 
+/**
+ * 返回宠物性别的中文展示文本。
+ */
 fun PetGender.displayLabel(): String = label
 
+/**
+ * 返回宠物健康状态的中文展示文本。
+ */
 fun PetHealthStatus.displayLabel(): String = label
 
+/**
+ * 返回宠物发布状态的中文展示文本。
+ */
 fun PetPublishStatus.displayLabel(): String = label

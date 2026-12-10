@@ -5,7 +5,9 @@ import com.sympsel.symcats.data.local.SessionManager
 import com.sympsel.symcats.data.remote.ApiClient
 
 /**
- * 客户端应用的入口
+ * Android 应用进程入口。
+ *
+ * 在 Activity 启动前初始化 API 客户端和持久化会话管理器。
  */
 class SymCatsApplication : Application() {
     override fun onCreate() {

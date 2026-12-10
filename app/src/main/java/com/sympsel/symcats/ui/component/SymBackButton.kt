@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 
+/**
+ * 页面统一返回按钮。
+ */
 @Composable
 fun SymBackButton(
     onClick: () -> Unit,

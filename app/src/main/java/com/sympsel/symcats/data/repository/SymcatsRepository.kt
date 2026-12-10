@@ -6,6 +6,7 @@ import com.sympsel.symcats.data.remote.AnnouncementApi
 import com.sympsel.symcats.data.remote.ApiClient
 import com.sympsel.symcats.data.remote.ConsultationApi
 import com.sympsel.symcats.data.remote.DashboardApi
+import com.sympsel.symcats.data.remote.FileApi
 import com.sympsel.symcats.data.remote.PetApi
 import com.sympsel.symcats.data.remote.PetCategoryApi
 import com.sympsel.symcats.data.remote.UserApi
@@ -30,16 +31,29 @@ import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
 import com.sympsel.symcats.model.UserProfileUpdateRequest
 import com.sympsel.symcats.model.UserStatusUpdateRequest
+import com.sympsel.symcats.model.UploadedFile
+import com.sympsel.symcats.model.UpdatePetRequest
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.AnnouncementStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.FilePurpose
 import com.sympsel.symcats.model.enums.PetPublishStatus
 import com.sympsel.symcats.model.enums.UserStatus
 import kotlinx.coroutines.CancellationException
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 
+/**
+ * 应用主要业务数据仓库。
+ *
+ * 统一封装 Retrofit 请求、后端业务码检查、错误信息和 [Result] 转换，
+ * ViewModel 无需直接处理 HTTP 响应结构。
+ */
 class SymcatsRepository(
     private val petApi: PetApi = ApiClient.petApi,
+    private val fileApi: FileApi = ApiClient.fileApi,
     private val petCategoryApi: PetCategoryApi = ApiClient.petCategoryApi,
     private val userApi: UserApi = ApiClient.userApi,
     private val adoptionApplicationApi: AdoptionApplicationApi =
@@ -48,6 +62,9 @@ class SymcatsRepository(
     private val consultationApi: ConsultationApi = ApiClient.consultationApi,
     private val dashboardApi: DashboardApi = ApiClient.dashboardApi
 ) {
+    /**
+     * 加载最多 100 条待领养宠物，按创建时间倒序排列。
+     */
     suspend fun getAvailablePets(): Result<List<Pet>> =
         apiRequest("加载宠物") {
             petApi.listPublicPets(
@@ -63,20 +80,58 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 加载指定宠物的公开详情。
+     */
     suspend fun getPet(petId: String): Result<Pet> =
         apiRequest("加载宠物详情") { petApi.getPublicPet(petId) }
 
+    /**
+     * 加载所有启用中的宠物分类。
+     */
     suspend fun getCategories(): Result<List<PetCategory>> =
         apiRequest("加载宠物分类") { petCategoryApi.listCategories() }
 
+    /**
+     * 加载当前 Token 对应的用户资料。
+     */
     suspend fun getCurrentUser(): Result<User> =
         apiRequest("加载个人资料") { userApi.getCurrentUser() }
 
+    /**
+     * 将内存中的图片编码为 multipart 请求并上传。
+     */
+    suspend fun uploadImage(
+        fileName: String,
+        contentType: String,
+        bytes: ByteArray,
+        purpose: FilePurpose
+    ): Result<UploadedFile> =
+        apiRequest("上传图片") {
+            val filePart = MultipartBody.Part.createFormData(
+                name = "file",
+                filename = fileName,
+                body = bytes.toRequestBody(contentType.toMediaType())
+            )
+            fileApi.uploadImage(
+                file = filePart,
+                purpose = purpose.dbValue.toRequestBody(
+                    "text/plain".toMediaType()
+                )
+            )
+        }
+
+    /**
+     * 更新当前用户允许自行修改的资料字段。
+     */
     suspend fun updateCurrentUser(
         request: UserProfileUpdateRequest
     ): Result<User> =
         apiRequest("更新个人资料") { userApi.updateCurrentUser(request) }
 
+    /**
+     * 校验旧密码并修改当前用户密码。
+     */
     suspend fun updatePassword(
         oldPassword: String,
         newPassword: String
@@ -90,9 +145,15 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 加载“我的”页面的申请和咨询统计。
+     */
     suspend fun getOverview(): Result<UserOverview> =
         apiRequest("加载个人统计") { userApi.getOverview() }
 
+    /**
+     * 加载当前用户全部领养申请。
+     */
     suspend fun getMyApplications(): Result<List<AdoptionApplication>> =
         apiRequest("加载领养申请") {
             adoptionApplicationApi.listMyApplications(
@@ -104,6 +165,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 提交领养申请。
+     */
     suspend fun createApplication(
         request: CreateAdoptionApplicationRequest
     ): Result<AdoptionApplication> =
@@ -111,11 +175,17 @@ class SymcatsRepository(
             adoptionApplicationApi.createApplication(request)
         }
 
+    /**
+     * 取消当前用户自己的待审核领养申请。
+     */
     suspend fun cancelApplication(applicationId: String): Result<Unit> =
         apiUnitRequest("取消领养申请") {
             adoptionApplicationApi.cancelApplication(applicationId)
         }
 
+    /**
+     * 加载已发布公告，按发布时间倒序排列。
+     */
     suspend fun getPublishedAnnouncements(): Result<List<Announcement>> =
         apiRequest("加载公告") {
             announcementApi.listPublishedAnnouncements(
@@ -127,6 +197,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 加载当前用户自己的咨询列表。
+     */
     suspend fun getMyConsultations(): Result<List<Consultation>> =
         apiRequest("加载咨询") {
             consultationApi.listMyConsultations(
@@ -138,6 +211,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 用户为自己的咨询追加回复。
+     */
     suspend fun addConsultationReply(
         consultationId: String,
         content: String
@@ -149,9 +225,15 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 加载管理员仪表盘统计数据。
+     */
     suspend fun getAdminSummary(): Result<AdminDashboardSummary> =
         apiRequest("加载后台统计") { dashboardApi.getSummary() }
 
+    /**
+     * 加载管理员可见的全部宠物。
+     */
     suspend fun getAdminPets(): Result<List<Pet>> =
         apiRequest("加载宠物管理数据") {
             petApi.listAdminPets(
@@ -167,6 +249,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 切换宠物发布状态。
+     */
     suspend fun updatePetStatus(
         petId: String,
         status: PetPublishStatus
@@ -178,11 +263,28 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 创建宠物及其图片记录。
+     */
     suspend fun createPet(request: CreatePetRequest): Result<Pet> =
         apiRequest("创建宠物") {
             petApi.createPet(request)
         }
 
+    /**
+     * 更新宠物详情和图片集合。
+     */
+    suspend fun updatePet(
+        petId: String,
+        request: UpdatePetRequest
+    ): Result<Pet> =
+        apiRequest("更新宠物") {
+            petApi.updatePet(petId, request)
+        }
+
+    /**
+     * 加载包含草稿和下线内容的管理员公告列表。
+     */
     suspend fun getAdminAnnouncements(): Result<List<Announcement>> =
         apiRequest("加载公告管理数据") {
             announcementApi.listAdminAnnouncements(
@@ -196,6 +298,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 创建公告草稿或已发布公告。
+     */
     suspend fun createAnnouncement(
         request: CreateAnnouncementRequest
     ): Result<Announcement> =
@@ -203,6 +308,9 @@ class SymcatsRepository(
             announcementApi.createAnnouncement(request)
         }
 
+    /**
+     * 发布、下线或重新切换公告状态。
+     */
     suspend fun updateAnnouncementStatus(
         announcementId: String,
         status: AnnouncementStatus
@@ -214,6 +322,9 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 加载管理员可见的全部咨询。
+     */
     suspend fun getAdminConsultations(): Result<List<Consultation>> =
         apiRequest("加载咨询管理数据") {
             consultationApi.listAllConsultations(
@@ -228,6 +339,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 管理员回复指定咨询。
+     */
     suspend fun addAdminConsultationReply(
         consultationId: String,
         content: String
@@ -239,6 +353,9 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 修改咨询处理状态。
+     */
     suspend fun updateConsultationStatus(
         consultationId: String,
         status: ConsultStatus
@@ -250,6 +367,9 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 加载管理员用户列表。
+     */
     suspend fun getAdminUsers(): Result<List<User>> =
         apiRequest("加载用户管理数据") {
             userApi.listUsers(
@@ -263,6 +383,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 启用或禁用指定用户。
+     */
     suspend fun updateUserStatus(
         userId: String,
         status: UserStatus
@@ -274,6 +397,9 @@ class SymcatsRepository(
             )
         }
 
+    /**
+     * 加载待审核领养申请，按创建时间升序排列以保持处理顺序。
+     */
     suspend fun getPendingApplications(): Result<List<AdoptionApplication>> =
         apiRequest("加载待审核申请") {
             adoptionApplicationApi.listAllApplications(
@@ -289,6 +415,9 @@ class SymcatsRepository(
             )
         }.map { it.records }
 
+    /**
+     * 通过或拒绝指定领养申请。
+     */
     suspend fun reviewApplication(
         applicationId: String,
         status: AdoptionStatus,
@@ -374,6 +503,9 @@ class SymcatsRepository(
     }
 }
 
+/**
+ * 可向用户展示的业务或网络请求异常。
+ */
 class ApiException(message: String) : Exception(message)
 
 private fun Response<*>.resolveErrorMessage(operation: String): String {

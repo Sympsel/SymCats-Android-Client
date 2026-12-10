@@ -7,12 +7,18 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 /**
- * 调用后端的各类接口
+ * Retrofit API 单例集合。
+ *
+ * 所有请求共享同一个 [OkHttpClient]，拦截器会在存在 Token 时自动附加
+ * `Authorization: Bearer <token>`。
  */
 object ApiClient {
     @Volatile
     private var sessionManager: SessionManager? = null
 
+    /**
+     * 注入会话存储；应由 [com.sympsel.symcats.SymCatsApplication] 在进程启动时调用。
+     */
     fun initialize(sessionManager: SessionManager) {
         this.sessionManager = sessionManager
     }
@@ -44,6 +50,7 @@ object ApiClient {
 
     val authApi: AuthApi by lazy { retrofit.create(AuthApi::class.java) }
     val petApi: PetApi by lazy { retrofit.create(PetApi::class.java) }
+    val fileApi: FileApi by lazy { retrofit.create(FileApi::class.java) }
     val petCategoryApi: PetCategoryApi by lazy {
         retrofit.create(PetCategoryApi::class.java)
     }

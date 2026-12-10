@@ -41,6 +41,9 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 展示平台已发布公告列表。
+ */
 @Composable
 fun AnnouncementsScreen(
     announcements: List<Announcement>,

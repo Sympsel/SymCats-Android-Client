@@ -33,6 +33,7 @@ import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymSectionHeader
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.UserAvatar
 import com.sympsel.symcats.model.AdoptionApplication
 import com.sympsel.symcats.model.Pet
 import com.sympsel.symcats.ui.presentation.applicationNumber
@@ -50,6 +51,9 @@ import com.sympsel.symcats.ui.theme.SymTextSecondary
 import com.sympsel.symcats.ui.theme.SymWarm
 
 
+/**
+ * 领养申请审核详情，展示申请材料并提供通过、拒绝操作。
+ */
 @Composable
 fun ReviewDetailScreen(
     application: AdoptionApplication,
@@ -60,6 +64,7 @@ fun ReviewDetailScreen(
 ) {
     val species = pet?.species ?: application.pet.species
     val palette = pet?.palette ?: application.pet.palette
+    val imageUrl = pet?.coverUrl ?: application.pet.coverUrl
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -92,21 +97,11 @@ fun ReviewDetailScreen(
                         .padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(SymBlueSoft, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = application.applicant.nickname.firstOrNull()
-                                ?.toString()
-                                ?: "用",
-                            color = SymInk,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    UserAvatar(
+                        avatarUrl = application.applicant.avatarUrl,
+                        nickname = application.applicant.nickname,
+                        modifier = Modifier.size(48.dp)
+                    )
                     Spacer(modifier = Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -139,6 +134,7 @@ fun ReviewDetailScreen(
                     PetPortrait(
                         species = species,
                         palette = palette,
+                        imageUrl = imageUrl,
                         modifier = Modifier
                             .width(62.dp)
                             .height(56.dp)

@@ -53,9 +53,7 @@ import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
-import com.sympsel.symcats.ui.theme.SymWarm
 import com.sympsel.symcats.ui.theme.SymWarmSoft
-import com.sympsel.symcats.ui.theme.SymBlue
 
 
 /**
@@ -339,4 +337,3 @@ private fun ConsultationBubble(
         )
     }
 }
-

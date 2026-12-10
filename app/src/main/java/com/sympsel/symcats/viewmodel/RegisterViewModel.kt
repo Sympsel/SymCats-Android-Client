@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * 注册页面表单、字段错误和提交状态。
+ */
 data class RegisterUiState(
     val username: String = "",
     val nickname: String = "",
@@ -37,6 +40,9 @@ data class RegisterUiState(
     val isLoading: Boolean = false
 )
 
+/**
+ * 将注册页各输入框回调聚合后传给 Composable，减少长参数列表。
+ */
 data class OnRegisterParamChange(
     val onUsernameChange: (String) -> Unit,
     val onNicknameChange: (String) -> Unit,
@@ -46,6 +52,9 @@ data class OnRegisterParamChange(
     val onEmailChange: (String) -> Unit,
 )
 
+/**
+ * 管理注册表单校验和注册请求。
+ */
 class RegisterViewModel(application: Application) : AndroidViewModel(application) {
     private val authRepository = AuthRepository()
     private val _uiState = MutableStateFlow(RegisterUiState())
@@ -113,6 +122,9 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * 执行字段校验，校验通过后调用认证仓库创建账号。
+     */
     fun register() {
         val state = _uiState.value
         if (state.isLoading) return

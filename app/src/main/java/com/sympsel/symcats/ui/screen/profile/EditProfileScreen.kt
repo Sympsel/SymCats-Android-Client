@@ -1,7 +1,12 @@
 package com.sympsel.symcats.ui.screen.profile
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,10 +16,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +32,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,18 +46,26 @@ import com.sympsel.symcats.model.enums.UserGender
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.UserAvatar
 import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymError
 import com.sympsel.symcats.ui.theme.SymInk
+import com.sympsel.symcats.ui.theme.SymMintSoft
+import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 编辑昵称、联系方式、头像、性别和个人简介。
+ */
 @Composable
 fun EditProfileScreen(
     user: User,
     isSaving: Boolean,
+    isUploadingImage: Boolean,
     onBack: () -> Unit,
+    onUploadAvatar: (Uri, onSuccess: (String) -> Unit) -> Unit,
     onSave: (UserProfileUpdateRequest) -> Unit
 ) {
     var nickname by rememberSaveable(user.id, user.updatedAt) {
@@ -63,8 +83,20 @@ fun EditProfileScreen(
     var bio by rememberSaveable(user.id, user.updatedAt) {
         mutableStateOf(user.bio.orEmpty())
     }
+    var avatarUrl by rememberSaveable(user.id, user.updatedAt) {
+        mutableStateOf(user.avatarUrl)
+    }
     var validationMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val gender = UserGender.valueOf(genderName)
+    val avatarPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            onUploadAvatar(it) { uploadedUrl ->
+                avatarUrl = uploadedUrl
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -83,6 +115,78 @@ fun EditProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SymSurface, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(82.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    UserAvatar(
+                        avatarUrl = avatarUrl,
+                        nickname = nickname,
+                        modifier = Modifier.size(82.dp)
+                    )
+                    if (isUploadingImage) {
+                        Box(
+                            modifier = Modifier
+                                .size(82.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(15.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "头像",
+                        color = SymInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "支持 JPG、PNG、WEBP，最大 5 MB",
+                        color = SymTextSecondary,
+                        fontSize = 9.sp
+                    )
+                    Spacer(modifier = Modifier.height(9.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SymMintSoft)
+                            .clickable(
+                                enabled = !isSaving && !isUploadingImage
+                            ) {
+                                avatarPicker.launch("image/*")
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                isUploadingImage -> "上传中..."
+                                avatarUrl.isNullOrBlank() -> "上传头像"
+                                else -> "更换头像"
+                            },
+                            color = SymPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -226,6 +330,7 @@ fun EditProfileScreen(
                                 email = trimmedEmail
                                     .takeIf { it.isNotEmpty() }
                                     ?.lowercase(),
+                                avatarUrl = avatarUrl,
                                 gender = gender,
                                 bio = bio.trim().takeIf { it.isNotEmpty() }
                             )
@@ -233,7 +338,7 @@ fun EditProfileScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving
+                enabled = !isSaving && !isUploadingImage
             )
             Spacer(modifier = Modifier.height(24.dp))
         }

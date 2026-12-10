@@ -32,6 +32,7 @@ import com.sympsel.symcats.ui.component.PetPortrait
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.UserAvatar
 import com.sympsel.symcats.ui.presentation.displayDateTime
 import com.sympsel.symcats.ui.presentation.palette
 import com.sympsel.symcats.ui.presentation.species
@@ -42,6 +43,9 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 管理员待审核领养申请列表。
+ */
 @Composable
 fun AdminReviewListScreen(
     applications: List<AdoptionApplication>,
@@ -137,19 +141,11 @@ private fun AdminReviewCard(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .background(SymBlueSoft, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = application.applicant.nickname.firstOrNull()?.toString() ?: "用",
-                color = SymInk,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        UserAvatar(
+            avatarUrl = application.applicant.avatarUrl,
+            nickname = application.applicant.nickname,
+            modifier = Modifier.size(58.dp)
+        )
         Spacer(modifier = Modifier.width(11.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(
@@ -189,6 +185,7 @@ private fun AdminReviewCard(
         PetPortrait(
             species = application.pet.species,
             palette = application.pet.palette,
+            imageUrl = application.pet.coverUrl,
             modifier = Modifier
                 .width(52.dp)
                 .height(58.dp)

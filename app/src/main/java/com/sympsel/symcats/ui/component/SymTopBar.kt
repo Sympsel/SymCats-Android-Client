@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 页面统一顶部栏，组合返回按钮、标题和右侧操作区。
+ */
 @Composable
 fun SymTopBar(
     title: String,

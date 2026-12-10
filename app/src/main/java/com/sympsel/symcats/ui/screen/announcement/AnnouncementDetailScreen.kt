@@ -32,6 +32,9 @@ import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 展示公告正文、封面和发布时间。
+ */
 @Composable
 fun AnnouncementDetailScreen(
     announcement: Announcement,

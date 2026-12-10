@@ -1,6 +1,9 @@
 package com.sympsel.symcats.ui.screen.admin
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,8 @@ import com.sympsel.symcats.model.enums.PetGender
 import com.sympsel.symcats.model.enums.PetHealthStatus
 import com.sympsel.symcats.model.enums.PetPublishStatus
 import com.sympsel.symcats.ui.component.PetPortrait
+import com.sympsel.symcats.ui.component.PetPalette
+import com.sympsel.symcats.ui.component.PetSpecies
 import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymPrimaryButton
@@ -56,6 +61,7 @@ import com.sympsel.symcats.ui.component.SymTopBar
 import com.sympsel.symcats.ui.component.trackKeyboardInputBounds
 import com.sympsel.symcats.ui.presentation.displayAge
 import com.sympsel.symcats.ui.presentation.palette
+import com.sympsel.symcats.ui.presentation.petSpeciesFromName
 import com.sympsel.symcats.ui.presentation.species
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymInk
@@ -64,18 +70,39 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 管理员宠物列表，支持创建、更新状态、换图和上传详情图。
+ */
 @Composable
 fun AdminPetManagementScreen(
     pets: List<Pet>,
     categories: List<PetCategory>,
     isLoading: Boolean,
     isSubmitting: Boolean,
+    isUploadingImage: Boolean,
     onBack: () -> Unit,
+    onUploadImage: (Uri, onSuccess: (String) -> Unit) -> Unit,
+    onUpdatePetImage: (Pet, String) -> Unit,
     onCreatePet: (CreatePetRequest, onSuccess: () -> Unit) -> Unit,
     onStatusChange: (String, PetPublishStatus) -> Unit
 ) {
     var isEditorOpen by rememberSaveable { mutableStateOf(false) }
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
+    var imageTargetPetId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    val imageTargetPet = pets.firstOrNull { it.id == imageTargetPetId }
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        val pet = imageTargetPet
+        if (uri != null && pet != null) {
+            onUploadImage(uri) { uploadedUrl ->
+                onUpdatePetImage(pet, uploadedUrl)
+            }
+        }
+        imageTargetPetId = null
+    }
     val visiblePets = when (selectedFilter) {
         "待领养" -> pets.filter { it.status == PetPublishStatus.AVAILABLE }
         "草稿" -> pets.filter { it.status == PetPublishStatus.DRAFT }
@@ -92,7 +119,9 @@ fun AdminPetManagementScreen(
         AdminPetEditor(
             categories = categories,
             isSubmitting = isSubmitting,
+            isUploadingImage = isUploadingImage,
             onBack = { isEditorOpen = false },
+            onUploadImage = onUploadImage,
             onCreatePet = { request, onSuccess ->
                 onCreatePet(request) {
                     isEditorOpen = false
@@ -206,7 +235,12 @@ fun AdminPetManagementScreen(
                             AdminPetCard(
                                 pet = pet,
                                 isSubmitting = isSubmitting,
-                                onStatusChange = onStatusChange
+                                isUploadingImage = isUploadingImage,
+                                onStatusChange = onStatusChange,
+                                onChangeImage = {
+                                    imageTargetPetId = pet.id
+                                    imagePicker.launch("image/*")
+                                }
                             )
                         }
                     }
@@ -220,7 +254,9 @@ fun AdminPetManagementScreen(
 private fun AdminPetEditor(
     categories: List<PetCategory>,
     isSubmitting: Boolean,
+    isUploadingImage: Boolean,
     onBack: () -> Unit,
+    onUploadImage: (Uri, onSuccess: (String) -> Unit) -> Unit,
     onCreatePet: (CreatePetRequest, onSuccess: () -> Unit) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -242,12 +278,32 @@ private fun AdminPetEditor(
     }
     var vaccinated by rememberSaveable { mutableStateOf(false) }
     var sterilized by rememberSaveable { mutableStateOf(false) }
+    var coverUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val gender = PetGender.valueOf(genderName)
     val healthStatus = PetHealthStatus.valueOf(healthName)
     val status = PetPublishStatus.valueOf(statusName)
+    val selectedCategoryName = categories.firstOrNull {
+        it.id == categoryId
+    }?.name.orEmpty()
+    val species = petSpeciesFromName(selectedCategoryName)
+    val palette = when (species) {
+        PetSpecies.CAT -> PetPalette.GOLD
+        PetSpecies.DOG -> PetPalette.ORANGE
+        PetSpecies.RABBIT -> PetPalette.ROSE
+    }
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            onUploadImage(it) { uploadedUrl ->
+                coverUrl = uploadedUrl
+            }
+        }
+    }
     val canSubmit = name.isNotBlank() &&
         categoryId.isNotBlank() &&
-        !isSubmitting
+        !isSubmitting &&
+        !isUploadingImage
 
     Column(
         modifier = Modifier
@@ -266,6 +322,93 @@ private fun AdminPetEditor(
                 .imePadding()
                 .padding(horizontal = 18.dp)
         ) {
+            Text(
+                text = "宠物图片",
+                color = SymInk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        enabled = !isUploadingImage && !isSubmitting
+                    ) {
+                        imagePicker.launch("image/*")
+                    }
+            ) {
+                PetPortrait(
+                    species = species,
+                    palette = palette,
+                    imageUrl = coverUrl,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (isUploadingImage) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                androidx.compose.ui.graphics.Color.Black.copy(
+                                    alpha = 0.45f
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = SymSurface,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(SymSurface.copy(alpha = 0.92f))
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = when {
+                            isUploadingImage -> "上传中..."
+                            coverUrl == null -> "上传图片"
+                            else -> "更换图片"
+                        },
+                        color = SymPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "未上传时使用代码绘制的默认插画",
+                    color = SymTextSecondary,
+                    fontSize = 9.sp
+                )
+                if (coverUrl != null && !isUploadingImage) {
+                    Text(
+                        text = "恢复默认",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { coverUrl = null }
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                        color = SymPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -470,6 +613,8 @@ private fun AdminPetEditor(
                                 adoptionRequirements.trim().takeIf {
                                     it.isNotBlank()
                                 },
+                            coverUrl = coverUrl,
+                            imageUrls = coverUrl?.let { listOf(it) }.orEmpty(),
                             status = status
                         )
                     ) {}
@@ -486,7 +631,9 @@ private fun AdminPetEditor(
 private fun AdminPetCard(
     pet: Pet,
     isSubmitting: Boolean,
-    onStatusChange: (String, PetPublishStatus) -> Unit
+    isUploadingImage: Boolean,
+    onStatusChange: (String, PetPublishStatus) -> Unit,
+    onChangeImage: () -> Unit
 ) {
     val statusTone = when (pet.status) {
         PetPublishStatus.AVAILABLE -> StatusTone.PRIMARY
@@ -511,6 +658,7 @@ private fun AdminPetCard(
         PetPortrait(
             species = pet.species,
             palette = pet.palette,
+            imageUrl = pet.coverUrl,
             modifier = Modifier
                 .width(84.dp)
                 .height(92.dp)
@@ -552,24 +700,51 @@ private fun AdminPetCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (action != null) {
-                Spacer(modifier = Modifier.height(9.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(SymMintSoft)
-                        .clickable(enabled = !isSubmitting) {
-                            onStatusChange(pet.id, action.second)
-                        }
-                        .padding(horizontal = 11.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = action.first,
-                        color = SymPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (pet.status != PetPublishStatus.ADOPTED) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SymMintSoft)
+                            .clickable(
+                                enabled = !isSubmitting && !isUploadingImage
+                            ) {
+                                onChangeImage()
+                            }
+                            .padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isUploadingImage) {
+                                "上传中..."
+                            } else {
+                                "更换图片"
+                            },
+                            color = SymPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                if (action != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SymMintSoft)
+                            .clickable(enabled = !isSubmitting) {
+                                onStatusChange(pet.id, action.second)
+                            }
+                            .padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = action.first,
+                            color = SymPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

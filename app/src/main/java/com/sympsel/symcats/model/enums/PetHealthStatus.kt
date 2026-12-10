@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 宠物健康观察级别。
+ */
 enum class PetHealthStatus(
     override val dbValue: String,
     override val label: String

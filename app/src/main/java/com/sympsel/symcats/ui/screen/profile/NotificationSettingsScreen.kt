@@ -33,6 +33,9 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 通知偏好设置页面。
+ */
 @Composable
 fun NotificationSettingsScreen(
     preferences: NotificationPreferences,

@@ -38,6 +38,9 @@ import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 当前用户的咨询列表。
+ */
 @Composable
 fun ConsultationListScreen(
     consultations: List<Consultation>,

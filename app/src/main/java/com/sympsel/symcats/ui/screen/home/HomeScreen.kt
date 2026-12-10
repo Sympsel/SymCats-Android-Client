@@ -60,6 +60,9 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 首页，聚合推荐宠物、分类和最新公告。
+ */
 @Composable
 fun HomeScreen(
     pets: List<Pet>,
@@ -288,6 +291,7 @@ private fun FeaturedPetCard(
             PetPortrait(
                 species = species,
                 palette = palette,
+                imageUrl = pet.coverUrl,
                 modifier = Modifier
                     .width(142.dp)
                     .height(178.dp)
@@ -379,6 +383,7 @@ private fun MiniPetCard(
         PetPortrait(
             species = species,
             palette = palette,
+            imageUrl = pet.coverUrl,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(108.dp)

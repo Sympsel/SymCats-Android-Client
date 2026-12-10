@@ -15,18 +15,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import com.sympsel.symcats.data.local.SessionManager
 import com.sympsel.symcats.ui.component.KeyboardDismissArea
 import com.sympsel.symcats.ui.screen.auth.LoginScreen
 import com.sympsel.symcats.viewmodel.LoginViewModel
 
 /**
- * 登录页面
+ * 应用登录入口。
+ *
+ * 冷启动时会优先恢复本地有效会话；没有有效会话时展示登录表单。
  */
 class LoginActivity : AppCompatActivity() {
     private val loginViewModel: LoginViewModel by viewModels()
+    private val sessionManager by lazy { SessionManager(this) }
 
     /**
-     * 等权限结果回来后是否要补一次登录
+     * 标记登录操作是否正在等待本地网络权限结果。
      */
     private var loginAfterPermissionGrant = false
 
@@ -46,9 +50,13 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (sessionManager.hasValidSession) {
+            openMain()
+            return
+        }
+
         enableEdgeToEdge()
         requestLocalNetworkPermissionIfNeeded()
-
 
         setContent {
             KeyboardDismissArea {
@@ -57,8 +65,7 @@ class LoginActivity : AppCompatActivity() {
 
                 LaunchedEffect(uiState.loggedInUser?.username) {
                     if (uiState.loggedInUser != null) {
-                        startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                        finish()
+                        openMain()
                     }
                 }
 
@@ -72,8 +79,7 @@ class LoginActivity : AppCompatActivity() {
                         startActivity(Intent(this@LoginActivity, RegisterActivity::class.java))
                     },
                     onGuestClick = {
-                        startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                        finish()
+                        openMain()
                     }
                 )
             }
@@ -81,8 +87,15 @@ class LoginActivity : AppCompatActivity() {
     }
 
     /**
-     * 请求网络权限
-     * - 发起时弹出系统的权限申请对话框
+     * 打开主界面并结束当前登录页，避免返回键回到登录表单。
+     */
+    private fun openMain() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    /**
+     * 在新系统版本尚未授权本地网络访问时发起权限请求。
      */
     private fun requestLocalNetworkPermissionIfNeeded() {
         if (!hasLocalNetworkPermission()) {
@@ -90,6 +103,9 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 权限就绪后发起登录；权限缺失时先挂起登录意图。
+     */
     private fun onLoginClick() {
         if (hasLocalNetworkPermission()) {
             loginViewModel.login()
@@ -101,7 +117,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     /**
-     * 是否有本地网络权限
+     * 判断当前系统版本是否需要并已经获得本地网络权限。
      */
     private fun hasLocalNetworkPermission(): Boolean =
         // api 版本

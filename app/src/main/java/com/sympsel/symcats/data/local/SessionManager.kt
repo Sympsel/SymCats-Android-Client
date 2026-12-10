@@ -8,19 +8,46 @@ import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.enums.UserRole
 
 /**
- * 管理本地会话上下文
+ * 使用私有 [android.content.SharedPreferences] 持久化登录 Token 和用户摘要。
+ *
+ * 该类是应用冷启动恢复登录态的唯一数据源。
  */
 class SessionManager(context: Context) {
-    // 获取一个私有的 SharedPreferences 实例，用于持久化存储登录会话数据
     private val preferences = context.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE
     )
 
+    /**
+     * 当前保存的访问 Token；空值表示尚未登录。
+     */
     val accessToken: String?
         get() = preferences.getString(KEY_ACCESS_TOKEN, null)
 
+    /**
+     * 判断当前 Token、用户信息和过期时间是否构成有效会话。
+     *
+     * 无效会话会被立即清除，避免继续携带失效 Token 请求接口。
+     */
+    val hasValidSession: Boolean
+        get() {
+            val valid = hasUsableSession(
+                accessToken = accessToken,
+                userId = preferences.getString(KEY_USER_ID, null),
+                expiresAt = preferences.getLong(KEY_EXPIRES_AT, 0L)
+            )
+            if (!valid) {
+                clearSession()
+            }
+            return valid
+        }
+
+    /**
+     * 读取当前缓存用户；会话失效时返回 `null`。
+     */
     fun currentUser(): LoginUser? {
+        if (!hasValidSession) return null
+
         val id = preferences.getString(KEY_USER_ID, null) ?: return null
         val username = preferences.getString(KEY_USERNAME, null) ?: return null
         val nickname = preferences.getString(KEY_NICKNAME, null) ?: return null
@@ -38,6 +65,9 @@ class SessionManager(context: Context) {
         )
     }
 
+    /**
+     * 持久化完整登录响应，并根据 `expiresIn` 计算本地过期时间。
+     */
     fun saveSession(response: LoginResponse) {
         preferences.edit {
             putString(KEY_TOKEN_TYPE, response.tokenType)
@@ -54,6 +84,9 @@ class SessionManager(context: Context) {
         }
     }
 
+    /**
+     * 在个人资料接口返回后刷新缓存中的用户展示信息，不修改 Token。
+     */
     fun updateCachedUser(user: User) {
         preferences.edit {
             putString(KEY_USER_ID, user.id)
@@ -64,6 +97,9 @@ class SessionManager(context: Context) {
         }
     }
 
+    /**
+     * 清除全部登录态数据，用于主动退出或 Token 失效。
+     */
     fun clearSession() {
         preferences.edit { clear() }
     }

@@ -46,6 +46,9 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 管理员咨询列表，可进入详情进行回复或关闭。
+ */
 @Composable
 fun AdminConsultationManagementScreen(
     consultations: List<Consultation>,

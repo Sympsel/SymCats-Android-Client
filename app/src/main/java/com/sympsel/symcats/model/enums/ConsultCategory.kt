@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 在线咨询主题分类。
+ */
 enum class ConsultCategory(
     override val dbValue: String,
     override val label: String

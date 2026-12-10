@@ -101,6 +101,7 @@ fun PetDetailScreen(
                 PetPortrait(
                     species = species,
                     palette = palette,
+                    imageUrl = pet.coverUrl,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(238.dp)

@@ -11,12 +11,16 @@ import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 
 /**
- * 认证仓库
- * - 发起 Http 请求
+ * 认证数据仓库，将后端响应转换为统一的 [Result]。
  */
 class AuthRepository(
     private val authApi: AuthApi = ApiClient.authApi
 ) {
+    /**
+     * 发起登录请求并解析后端统一响应。
+     *
+     * HTTP 失败、业务码非零或缺少用户数据时均返回失败 Result。
+     */
     suspend fun login(account: String, password: String): Result<LoginResponse> {
         return try {
             // 发起登录请求
@@ -51,6 +55,9 @@ class AuthRepository(
         }
     }
 
+    /**
+     * 校验两次密码一致后注册账号，并自动清理联系方式两端的空白。
+     */
     suspend fun register(
         username: String,
         nickname: String,
@@ -101,6 +108,9 @@ class AuthRepository(
     }
 }
 
+/**
+ * 可直接展示给用户的认证业务异常。
+ */
 class AuthException(message: String) : Exception(message)
 
 private fun Response<*>.resolveErrorMessage(operationName: String): String {

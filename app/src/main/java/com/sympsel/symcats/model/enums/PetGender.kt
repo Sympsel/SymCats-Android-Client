@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 宠物性别分类。
+ */
 enum class PetGender(
     override val dbValue: String,
     override val label: String

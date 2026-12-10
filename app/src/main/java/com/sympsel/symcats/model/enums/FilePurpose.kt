@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 上传文件的业务使用场景。
+ */
 enum class FilePurpose(
     override val dbValue: String,
     override val label: String

@@ -2,8 +2,14 @@ package com.sympsel.symcats.ui.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -14,7 +20,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
+import com.sympsel.symcats.ui.presentation.resolveMediaUrl
 import com.sympsel.symcats.ui.theme.SymBlue
 import com.sympsel.symcats.ui.theme.SymBlueSoft
 import com.sympsel.symcats.ui.theme.SymInk
@@ -45,6 +54,64 @@ enum class PetPalette {
  */
 @Composable
 fun PetPortrait(
+    species: PetSpecies,
+    palette: PetPalette,
+    modifier: Modifier = Modifier,
+    imageUrl: String? = null
+) {
+    val resolvedUrl = resolveMediaUrl(imageUrl)
+    val colors = palette.petColors()
+    var showPreview by remember(resolvedUrl) { mutableStateOf(false) }
+    if (resolvedUrl == null) {
+        PetPortraitDrawing(
+            species = species,
+            palette = palette,
+            modifier = modifier
+        )
+        return
+    }
+
+    SubcomposeAsyncImage(
+        model = resolvedUrl,
+        contentDescription = "宠物图片，点击全屏预览",
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.background)
+            .clickable { showPreview = true },
+        contentScale = ContentScale.Crop,
+        loading = {
+            PetPortraitDrawing(
+                species = species,
+                palette = palette,
+                modifier = Modifier.fillMaxSize()
+            )
+        },
+        error = {
+            PetPortraitDrawing(
+                species = species,
+                palette = palette,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    )
+    if (showPreview) {
+        FullScreenImagePreview(
+            imageUrl = resolvedUrl,
+            contentDescription = "宠物图片全屏预览",
+            onDismiss = { showPreview = false },
+            fallback = {
+                PetPortraitDrawing(
+                    species = species,
+                    palette = palette,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun PetPortraitDrawing(
     species: PetSpecies,
     palette: PetPalette,
     modifier: Modifier = Modifier

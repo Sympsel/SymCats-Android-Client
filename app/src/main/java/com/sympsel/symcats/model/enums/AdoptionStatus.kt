@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model.enums
 
+/**
+ * 领养申请生命周期状态。
+ */
 enum class AdoptionStatus(
     override val dbValue: String,
     override val label: String

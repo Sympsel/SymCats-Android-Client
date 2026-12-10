@@ -41,6 +41,9 @@ import com.sympsel.symcats.viewmodel.OnRegisterParamChange
 import com.sympsel.symcats.viewmodel.RegisterUiState
 
 
+/**
+ * 注册表单页面。
+ */
 @Composable
 fun RegisterScreen(
     uiState: RegisterUiState,

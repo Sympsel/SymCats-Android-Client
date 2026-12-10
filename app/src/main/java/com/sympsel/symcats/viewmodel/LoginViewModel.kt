@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * 登录页面 UI 状态。
+ */
 data class LoginUiState(
     val account: String = "",
     val password: String = "",
@@ -26,6 +29,9 @@ data class LoginUiState(
     val loggedInUser: LoginUser? = null
 )
 
+/**
+ * 管理登录表单、请求状态和本地会话写入。
+ */
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private val authRepository = AuthRepository()
     private val sessionManager = SessionManager(application)
@@ -54,6 +60,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 校验表单与协议状态，调用认证仓库并持久化成功登录结果。
+     *
+     * 请求期间会忽略重复点击；失败信息会转换为可直接展示的中文提示。
+     */
     fun login() {
         val state = _uiState.value
         if (state.isLoading) return

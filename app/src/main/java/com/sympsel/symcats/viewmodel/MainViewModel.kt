@@ -1,6 +1,9 @@
 package com.sympsel.symcats.viewmodel
 
 import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sympsel.symcats.data.local.NotificationPreferences
@@ -20,21 +23,28 @@ import com.sympsel.symcats.model.PetCategory
 import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
 import com.sympsel.symcats.model.UserProfileUpdateRequest
+import com.sympsel.symcats.model.UpdatePetRequest
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.AnnouncementStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.FilePurpose
 import com.sympsel.symcats.model.enums.PetPublishStatus
 import com.sympsel.symcats.model.enums.UserStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * UI 状态
+ * 主界面的统一 UI 状态。
+ *
+ * 同时承载普通用户、管理员、当前用户和一次性消息，减少跨页面状态分散。
  */
 data class MainUiState(
     val pets: List<Pet> = emptyList(),
@@ -54,6 +64,7 @@ data class MainUiState(
         NotificationPreferences(),
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isUploadingImage: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
@@ -68,6 +79,17 @@ private data class MainLoadResults(
     val overview: Result<UserOverview>
 )
 
+private data class ImageUploadPayload(
+    val bytes: ByteArray,
+    val fileName: String,
+    val contentType: String
+)
+
+/**
+ * 主界面业务协调器。
+ *
+ * 负责聚合首页数据、执行用户与管理员操作、维护提交状态，并同步本地会话中的用户摘要。
+ */
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = SymcatsRepository()
     private val sessionManager = SessionManager(application)
@@ -87,6 +109,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshAll()
     }
 
+    /**
+     * 并行刷新首页、个人中心和管理端共享的基础数据。
+     */
     fun refreshAll() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -146,6 +171,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 读取、校验并上传图片，成功后把服务端 URL 交给调用方。
+     */
+    fun uploadImage(
+        uri: Uri,
+        purpose: FilePurpose,
+        onSuccess: (String) -> Unit
+    ) {
+        if (_uiState.value.isUploadingImage) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isUploadingImage = true, errorMessage = null)
+            }
+            val payload = try {
+                withContext(Dispatchers.IO) {
+                    prepareImageUpload(uri)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isUploadingImage = false,
+                        errorMessage = error.message ?: "读取图片失败"
+                    )
+                }
+                return@launch
+            }
+
+            repository.uploadImage(
+                fileName = payload.fileName,
+                contentType = payload.contentType,
+                bytes = payload.bytes,
+                purpose = purpose
+            ).onSuccess { uploadedFile ->
+                _uiState.update { it.copy(isUploadingImage = false) }
+                onSuccess(uploadedFile.url)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUploadingImage = false,
+                        errorMessage = error.message ?: "图片上传失败"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * 刷新当前用户的领养申请。
+     */
     fun refreshApplications() {
         viewModelScope.launch {
             repository.getMyApplications()
@@ -156,6 +232,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新当前用户资料和个人统计，并更新本地用户缓存。
+     */
     fun refreshProfile() {
         if (sessionManager.currentUser() == null) {
             _uiState.update {
@@ -180,6 +259,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新当前用户的咨询列表。
+     */
     fun refreshConsultations() {
         viewModelScope.launch {
             repository.getMyConsultations()
@@ -190,6 +272,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 并行刷新管理员仪表盘所需的全部数据。
+     */
     fun refreshAdmin() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -208,6 +293,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新管理员宠物列表。
+     */
     fun refreshAdminPets() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -222,6 +310,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新管理员公告列表。
+     */
     fun refreshAdminAnnouncements() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -237,6 +328,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新管理员咨询列表。
+     */
     fun refreshAdminConsultations() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -252,6 +346,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 刷新管理员用户列表。
+     */
     fun refreshAdminUsers() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -266,6 +363,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 修改管理员宠物列表中的发布状态并同步列表。
+     */
     fun updateAdminPetStatus(
         petId: String,
         status: PetPublishStatus
@@ -304,6 +404,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 创建宠物，成功后刷新公开与管理员宠物列表。
+     */
     fun createAdminPet(
         request: CreatePetRequest,
         onSuccess: () -> Unit
@@ -333,6 +436,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 替换宠物封面并保留最多 6 张详情图。
+     */
+    fun updateAdminPetImage(
+        pet: Pet,
+        imageUrl: String
+    ) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            repository.updatePet(
+                petId = pet.id,
+                request = UpdatePetRequest(
+                    name = pet.name,
+                    categoryId = pet.category.id,
+                    breed = pet.breed,
+                    gender = pet.gender,
+                    ageMonths = pet.ageMonths,
+                    weightKg = pet.weightKg,
+                    color = pet.color,
+                    healthStatus = pet.healthStatus,
+                    vaccinated = pet.vaccinated,
+                    sterilized = pet.sterilized,
+                    description = pet.description,
+                    adoptionRequirements = pet.adoptionRequirements,
+                    coverUrl = imageUrl,
+                    imageUrls = (
+                        listOf(imageUrl) +
+                            pet.imageUrls.filterNot { it == imageUrl }
+                        ).take(6)
+                )
+            ).onSuccess { updatedPet ->
+                _uiState.update { current ->
+                    current.copy(
+                        adminPets = current.adminPets.map {
+                            if (it.id == updatedPet.id) updatedPet else it
+                        },
+                        pets = current.pets.map {
+                            if (it.id == updatedPet.id) updatedPet else it
+                        },
+                        isSubmitting = false,
+                        successMessage = "${updatedPet.name}的图片已更新"
+                    )
+                }
+            }.onFailure(::showSubmitError)
+        }
+    }
+
+    /**
+     * 创建公告并刷新管理员公告列表。
+     */
     fun createAdminAnnouncement(
         request: CreateAnnouncementRequest,
         onSuccess: () -> Unit
@@ -380,6 +534,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 发布、下线或切换公告状态。
+     */
     fun updateAdminAnnouncementStatus(
         announcementId: String,
         status: AnnouncementStatus
@@ -431,6 +588,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 发送管理员回复并刷新相关咨询数据。
+     */
     fun sendAdminConsultationReply(
         consultationId: String,
         content: String,
@@ -459,6 +619,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 将咨询标记为关闭。
+     */
     fun closeAdminConsultation(
         consultationId: String,
         onSuccess: () -> Unit
@@ -491,6 +654,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 启用或禁用用户，并刷新管理员用户列表。
+     */
     fun updateAdminUserStatus(
         userId: String,
         status: UserStatus
@@ -522,6 +688,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 提交领养申请，并在成功后刷新用户申请列表。
+     */
     fun createAdoptionApplication(
         request: CreateAdoptionApplicationRequest,
         onSuccess: () -> Unit
@@ -548,6 +717,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 取消当前用户自己的待审核申请。
+     */
     fun cancelApplication(applicationId: String) {
         viewModelScope.launch {
             repository.cancelApplication(applicationId)
@@ -559,6 +731,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 发送当前用户咨询回复并刷新咨询详情。
+     */
     fun sendConsultationReply(
         consultationId: String,
         content: String,
@@ -586,6 +761,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 管理员审核领养申请，成功后刷新待审核和宠物数据。
+     */
     fun reviewApplication(
         applicationId: String,
         status: AdoptionStatus,
@@ -618,6 +796,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 更新个人资料，并把最新用户摘要同步到本地会话缓存。
+     */
     fun updateProfile(
         request: UserProfileUpdateRequest,
         onSuccess: () -> Unit
@@ -660,6 +841,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 修改当前用户密码。
+     */
     fun updatePassword(
         oldPassword: String,
         newPassword: String,
@@ -689,11 +873,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 保存通知开关并立即更新 UI 状态。
+     */
     fun updateNotificationPreferences(value: NotificationPreferences) {
         notificationPreferencesManager.save(value)
         _uiState.update { it.copy(notificationPreferences = value) }
     }
 
+    /**
+     * 清除本地会话、重置内存状态，并回调宿主执行登录页跳转。
+     */
     fun logout(onComplete: () -> Unit) {
         sessionManager.clearSession()
         _uiState.value = MainUiState(
@@ -702,6 +892,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete()
     }
 
+    /**
+     * 消费一次性的成功或错误提示，避免重组时重复展示。
+     */
     fun consumeMessage() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
@@ -718,6 +911,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
+
+    private fun prepareImageUpload(uri: Uri): ImageUploadPayload {
+        val resolver = getApplication<Application>().contentResolver
+        val originalName = resolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                cursor.getString(0)
+            } else {
+                null
+            }
+        }
+        val originalExtension = originalName
+            ?.substringAfterLast('.', "")
+            ?.lowercase()
+            .orEmpty()
+        val contentType = normalizeImageContentType(resolver.getType(uri))
+            ?: normalizeImageContentType(
+                MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(originalExtension)
+            )
+            ?: throw IllegalArgumentException(
+                "仅支持 JPG、PNG、WEBP 图片"
+            )
+        val allowedExtensions = when (contentType) {
+            "image/jpeg" -> setOf("jpg", "jpeg")
+            "image/png" -> setOf("png")
+            "image/webp" -> setOf("webp")
+            else -> emptySet()
+        }
+        if (allowedExtensions.isEmpty()) {
+            throw IllegalArgumentException("仅支持 JPG、PNG、WEBP 图片")
+        }
+        val defaultExtension = allowedExtensions.first()
+        val fileName = if (originalExtension in allowedExtensions) {
+            originalName!!
+        } else {
+            "symcats_${System.currentTimeMillis()}.$defaultExtension"
+        }
+        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw IllegalArgumentException("无法读取所选图片")
+        if (bytes.isEmpty()) {
+            throw IllegalArgumentException("所选图片内容为空")
+        }
+        if (bytes.size > MAX_IMAGE_SIZE_BYTES) {
+            throw IllegalArgumentException("图片大小不能超过 5 MB")
+        }
+        return ImageUploadPayload(
+            bytes = bytes,
+            fileName = fileName,
+            contentType = contentType
+        )
+    }
+
+    private fun normalizeImageContentType(value: String?): String? =
+        when (value?.lowercase()) {
+            "image/jpg", "image/jpeg" -> "image/jpeg"
+            "image/png" -> "image/png"
+            "image/webp" -> "image/webp"
+            else -> null
+        }
 
     private fun resolveCurrentUser(
         remote: User?,
@@ -739,4 +997,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             avatarUrl = avatarUrl,
             role = role
         )
+
+    private companion object {
+        const val MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+    }
 }

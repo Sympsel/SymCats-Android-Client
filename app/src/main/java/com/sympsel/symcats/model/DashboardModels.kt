@@ -1,5 +1,8 @@
 package com.sympsel.symcats.model
 
+/**
+ * 管理员仪表盘核心运营指标。
+ */
 data class AdminDashboardSummary(
     val availablePetCount: Long = 0,
     val adoptedPetCount: Long = 0,

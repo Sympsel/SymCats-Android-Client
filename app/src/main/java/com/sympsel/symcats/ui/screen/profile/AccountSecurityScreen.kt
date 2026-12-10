@@ -39,6 +39,9 @@ import com.sympsel.symcats.ui.theme.SymInk
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 账号安全页面，展示账号信息并提供密码修改入口。
+ */
 @Composable
 fun AccountSecurityScreen(
     user: User,

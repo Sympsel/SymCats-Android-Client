@@ -13,6 +13,8 @@ import com.sympsel.symcats.model.CreateAnnouncementRequest
 import com.sympsel.symcats.model.CreateConsultationReplyRequest
 import com.sympsel.symcats.model.CreateConsultationRequest
 import com.sympsel.symcats.model.CreatePetRequest
+import com.sympsel.symcats.model.UploadedFile
+import com.sympsel.symcats.model.UpdatePetRequest
 import com.sympsel.symcats.model.PageResponse
 import com.sympsel.symcats.model.PasswordUpdateRequest
 import com.sympsel.symcats.model.Pet
@@ -27,19 +29,27 @@ import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.ConsultCategory
 import com.sympsel.symcats.model.enums.ConsultStatus
 import com.sympsel.symcats.model.enums.ConsultVisibility
+import com.sympsel.symcats.model.enums.FilePurpose
 import com.sympsel.symcats.model.enums.PetGender
 import com.sympsel.symcats.model.enums.PetHealthStatus
 import com.sympsel.symcats.model.enums.PetPublishStatus
 import retrofit2.Response
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/**
+ * 宠物公开查询和管理员维护接口。
+ */
 interface PetApi {
     @GET("pets")
     suspend fun listPublicPets(
@@ -82,13 +92,37 @@ interface PetApi {
     suspend fun createPet(
         @Body request: CreatePetRequest
     ): Response<ApiResponse<Pet>>
+
+    @PUT("admin/pets/{petId}")
+    suspend fun updatePet(
+        @Path("petId") petId: String,
+        @Body request: UpdatePetRequest
+    ): Response<ApiResponse<Pet>>
 }
 
+/**
+ * 图片上传接口。
+ */
+interface FileApi {
+    @Multipart
+    @POST("files/images")
+    suspend fun uploadImage(
+        @Part file: MultipartBody.Part,
+        @Part("purpose") purpose: RequestBody
+    ): Response<ApiResponse<UploadedFile>>
+}
+
+/**
+ * 宠物分类公开查询接口。
+ */
 interface PetCategoryApi {
     @GET("pet-categories")
     suspend fun listCategories(): Response<ApiResponse<List<PetCategory>>>
 }
 
+/**
+ * 当前用户资料、安全设置和管理员用户管理接口。
+ */
 interface UserApi {
     @GET("users/me")
     suspend fun getCurrentUser(): Response<ApiResponse<User>>
@@ -124,6 +158,9 @@ interface UserApi {
     ): Response<ApiResponse<User>>
 }
 
+/**
+ * 领养申请和审核接口。
+ */
 interface AdoptionApplicationApi {
     @POST("adoption-applications")
     suspend fun createApplication(
@@ -169,6 +206,9 @@ interface AdoptionApplicationApi {
     ): Response<ApiResponse<AdoptionApplication>>
 }
 
+/**
+ * 公告公开查询和管理员维护接口。
+ */
 interface AnnouncementApi {
     @GET("announcements")
     suspend fun listPublishedAnnouncements(
@@ -207,6 +247,9 @@ interface AnnouncementApi {
     ): Response<ApiResponse<Announcement>>
 }
 
+/**
+ * 公开咨询、当前用户咨询和管理员回复接口。
+ */
 interface ConsultationApi {
     @GET("consultations")
     suspend fun listPublicConsultations(
@@ -268,6 +311,9 @@ interface ConsultationApi {
     ): Response<ApiResponse<Consultation>>
 }
 
+/**
+ * 管理员仪表盘接口。
+ */
 interface DashboardApi {
     @GET("admin/dashboard/summary")
     suspend fun getSummary(): Response<ApiResponse<AdminDashboardSummary>>

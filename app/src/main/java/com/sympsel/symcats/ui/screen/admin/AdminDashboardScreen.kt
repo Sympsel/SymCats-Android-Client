@@ -51,6 +51,9 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 管理员工作台，展示运营统计和各管理入口。
+ */
 @Composable
 fun AdminDashboardScreen(
     summary: AdminDashboardSummary?,

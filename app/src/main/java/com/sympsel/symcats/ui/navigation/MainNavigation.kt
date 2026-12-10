@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.ConsultStatus
+import com.sympsel.symcats.model.enums.FilePurpose
 import com.sympsel.symcats.model.enums.UserRole
 import com.sympsel.symcats.ui.screen.admin.AdminAnnouncementManagementScreen
 import com.sympsel.symcats.ui.screen.admin.AdminConsultationManagementScreen
@@ -98,8 +99,10 @@ private enum class OverlayScreen {
 }
 
 /**
+ * 应用主界面路由容器。
  *
- * 应用导航栏
+ * 使用底部标签切换一级页面，并使用可保存的 overlay 状态承载详情和管理页面，
+ * 从而在 Compose 中保持轻量、可恢复的单 Activity 导航。
  */
 @Composable
 fun MainScreenWithBottomNav(
@@ -427,10 +430,20 @@ fun MainScreenWithBottomNav(
                             categories = uiState.categories,
                             isLoading = uiState.isLoading,
                             isSubmitting = uiState.isSubmitting,
+                            isUploadingImage = uiState.isUploadingImage,
                             onBack = {
                                 overlayName =
                                     OverlayScreen.ADMIN_DASHBOARD.name
                             },
+                            onUploadImage = { uri, onSuccess ->
+                                viewModel.uploadImage(
+                                    uri = uri,
+                                    purpose = FilePurpose.PET,
+                                    onSuccess = onSuccess
+                                )
+                            },
+                            onUpdatePetImage =
+                                viewModel::updateAdminPetImage,
                             onCreatePet = viewModel::createAdminPet,
                             onStatusChange = viewModel::updateAdminPetStatus
                         )
@@ -557,7 +570,15 @@ fun MainScreenWithBottomNav(
                             EditProfileScreen(
                                 user = user,
                                 isSaving = uiState.isSubmitting,
+                                isUploadingImage = uiState.isUploadingImage,
                                 onBack = { closeOverlay() },
+                                onUploadAvatar = { uri, onSuccess ->
+                                    viewModel.uploadImage(
+                                        uri = uri,
+                                        purpose = FilePurpose.AVATAR,
+                                        onSuccess = onSuccess
+                                    )
+                                },
                                 onSave = { request ->
                                     viewModel.updateProfile(request) {
                                         closeOverlay()

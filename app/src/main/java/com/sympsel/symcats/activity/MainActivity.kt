@@ -11,8 +11,9 @@ import com.sympsel.symcats.ui.navigation.MainScreenWithBottomNav
 import com.sympsel.symcats.viewmodel.MainViewModel
 
 /**
+ * 应用主界面容器。
  *
- * 应用主页面
+ * 承载底部导航、业务页面和退出登录后的登录页回跳。
  */
 class MainActivity : AppCompatActivity() {
     private val mainViewModel: MainViewModel by viewModels()

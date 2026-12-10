@@ -49,6 +49,9 @@ import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
 
+/**
+ * 展示当前用户的领养申请和处理进度。
+ */
 @Composable
 fun ApplicationsScreen(applications: List<AdoptionApplication>) {
     var selectedFilter by rememberSaveable { mutableStateOf("全部") }
@@ -130,6 +133,7 @@ private fun ApplicationCard(application: AdoptionApplication) {
             PetPortrait(
                 species = application.pet.species,
                 palette = application.pet.palette,
+                imageUrl = application.pet.coverUrl,
                 modifier = Modifier
                     .width(58.dp)
                     .height(58.dp)

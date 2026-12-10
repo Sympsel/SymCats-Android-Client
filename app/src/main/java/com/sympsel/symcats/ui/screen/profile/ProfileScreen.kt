@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -47,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sympsel.symcats.ui.component.SymSectionHeader
+import com.sympsel.symcats.ui.component.UserAvatar
 import com.sympsel.symcats.data.local.NotificationPreferences
 import com.sympsel.symcats.model.User
 import com.sympsel.symcats.model.UserOverview
@@ -58,7 +58,6 @@ import com.sympsel.symcats.ui.theme.SymMintSoft
 import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
-import com.sympsel.symcats.ui.theme.SymWarm
 
 
 /**
@@ -107,19 +106,11 @@ fun ProfileScreen(
                     .padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(62.dp)
-                            .background(SymWarm, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = nickname.firstOrNull()?.toString() ?: "用",
-                            color = SymInk,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    UserAvatar(
+                        avatarUrl = user?.avatarUrl,
+                        nickname = nickname,
+                        modifier = Modifier.size(62.dp)
+                    )
                     Spacer(modifier = Modifier.width(13.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

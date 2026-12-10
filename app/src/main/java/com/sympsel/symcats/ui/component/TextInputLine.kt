@@ -13,6 +13,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
+/**
+ * 表单统一样式的单行文本输入组件。
+ */
 @Composable
 fun TextInputLine(
     label: String,

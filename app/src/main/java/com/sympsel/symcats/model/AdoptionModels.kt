@@ -3,6 +3,9 @@ package com.sympsel.symcats.model
 import com.sympsel.symcats.model.enums.AdoptionStatus
 import com.sympsel.symcats.model.enums.HousingType
 
+/**
+ * 领养申请详情及处理结果。
+ */
 data class AdoptionApplication(
     val id: String,
     val pet: PetBrief,
@@ -25,6 +28,9 @@ data class AdoptionApplication(
     val updatedAt: String
 )
 
+/**
+ * 提交领养申请的请求。
+ */
 data class CreateAdoptionApplicationRequest(
     val petId: String,
     val contactPhone: String,
@@ -39,6 +45,9 @@ data class CreateAdoptionApplicationRequest(
     val acceptFollowUp: Boolean
 )
 
+/**
+ * 管理员审核领养申请的请求。
+ */
 data class ReviewAdoptionApplicationRequest(
     val status: AdoptionStatus,
     val reviewRemark: String? = null

@@ -4,16 +4,16 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * 通知偏好
+ * “我的”页面使用的本地通知开关集合。
  */
 data class NotificationPreferences(
-    val applicationUpdates: Boolean = true, // 应用更新通知
-    val consultationReplies: Boolean = true, // 咨询回复通知
-    val announcements: Boolean = true // 公告通知
+    val applicationUpdates: Boolean = true,
+    val consultationReplies: Boolean = true,
+    val announcements: Boolean = true
 )
 
 /**
- * 通知偏好管理器
+ * 持久化通知偏好设置。
  */
 class NotificationPreferencesManager(context: Context) {
     private val preferences = context.getSharedPreferences(
@@ -22,8 +22,7 @@ class NotificationPreferencesManager(context: Context) {
     )
 
     /**
-     *
-     * 加载用户配置，若没有则生成配置
+     * 加载用户配置；尚未保存时返回全部开启的默认值。
      */
     fun load(): NotificationPreferences = NotificationPreferences(
         applicationUpdates = preferences.getBoolean(
@@ -38,8 +37,7 @@ class NotificationPreferencesManager(context: Context) {
     )
 
     /**
-     * 保存用户设置，保存到Android系统目录
-     * "/data/data/com.sympsel.symcats/shared_prefs/"
+     * 将通知开关异步写入应用私有 SharedPreferences。
      */
     fun save(value: NotificationPreferences) {
         preferences.edit {

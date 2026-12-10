@@ -1,5 +1,8 @@
 package com.sympsel.symcats.validation
 
+/**
+ * 注册表单各字段的校验结果。
+ */
 data class RegisterValidationResult(
     val usernameError: String? = null,
     val nicknameError: String? = null,
@@ -20,6 +23,11 @@ data class RegisterValidationResult(
         ).all { it == null }
 }
 
+/**
+ * 客户端注册规则，提前向用户反馈明显无效的输入。
+ *
+ * 服务端仍会执行相同的约束校验，客户端校验不能替代后端安全校验。
+ */
 object RegisterValidator {
     // 4-20个数字、字母、下划线
     private val usernameRegex = Regex("^[A-Za-z0-9_]{4,20}$")
@@ -28,6 +36,9 @@ object RegisterValidator {
     // 邮箱格式
     private val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")
 
+    /**
+     * 标准化并校验全部注册字段；空值错误集中在返回对象中。
+     */
     fun validate(
         username: String,
         nickname: String,

@@ -40,6 +40,7 @@ import com.sympsel.symcats.ui.component.StatusTone
 import com.sympsel.symcats.ui.component.SymChoiceChip
 import com.sympsel.symcats.ui.component.SymStatusPill
 import com.sympsel.symcats.ui.component.SymTopBar
+import com.sympsel.symcats.ui.component.UserAvatar
 import com.sympsel.symcats.ui.theme.GlobalBackgroundColor
 import com.sympsel.symcats.ui.theme.SymBlueSoft
 import com.sympsel.symcats.ui.theme.SymInk
@@ -48,6 +49,9 @@ import com.sympsel.symcats.ui.theme.SymPrimary
 import com.sympsel.symcats.ui.theme.SymSurface
 import com.sympsel.symcats.ui.theme.SymTextSecondary
 
+/**
+ * 管理员用户列表，可启用或禁用普通用户。
+ */
 @Composable
 fun AdminUserManagementScreen(
     users: List<User>,
@@ -173,19 +177,11 @@ private fun AdminUserCard(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .background(SymBlueSoft, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = user.nickname.firstOrNull()?.toString() ?: "用",
-                color = SymInk,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        UserAvatar(
+            avatarUrl = user.avatarUrl,
+            nickname = user.nickname,
+            modifier = Modifier.size(46.dp)
+        )
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(
