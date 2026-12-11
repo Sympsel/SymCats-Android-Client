@@ -10,8 +10,6 @@ SymCats 是一个使用 Kotlin 与 Jetpack Compose 开发的宠物领养移动�
 
 ![SymCats 移动端界面设计稿](docs/pet-adoption-mobile-ui.png)
 
-> `docs` 目录在当前 `.gitignore` 中被排除。公开分发项目时，应单独确认预览图片和接口文档是否纳入版本控制。
-
 ## 功能概览
 
 ### 游客
